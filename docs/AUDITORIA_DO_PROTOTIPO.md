@@ -1,0 +1,48 @@
+# Auditoria técnica do protótipo atual
+
+Esta auditoria registra limitações observáveis no primeiro index.html. O protótipo é uma prova de conceito, não uma versão estável nem um editor profissional.
+
+## Bloqueios funcionais identificados
+
+1. **Elenco e enquadramento:** as posições dos personagens são distribuídas por um intervalo muito largo, enquanto a câmera tem campo de visão e distância fixos. Com muitos personagens, vários podem ficar fora do quadro. É necessário calcular a composição com base no elenco ativo e no formato de saída.
+2. **Troca de cena:** selecionar outra cena atualiza os campos e os personagens, mas não reconstrói o cenário correspondente. A prévia pode continuar mostrando o cenário anterior.
+3. **Reprodução de projeto:** o botão de reprodução anima apenas a cena atualmente selecionada. Não existe ainda um sequenciador que avance automaticamente pelas cenas.
+4. **Exportação:** a gravação captura o canvas atual e o áudio atual; não percorre todas as cenas, não compõe transições e não representa a duração total do projeto.
+5. **Música por projeto:** a música é mantida no IndexedDB local do navegador. O projeto exportado em JSON ainda não inclui a mídia; a portabilidade entre aparelhos não está implementada.
+6. **Persistência:** salvar depende principalmente de ações manuais e localStorage. Falta autosave com tratamento de quota, recuperação de falhas, migração de versões e backup/restauração.
+7. **Duplicação e exclusão:** as operações precisam ser transacionais e preservar corretamente os arquivos de áudio associados. A exclusão de projeto não deve deixar mídia órfã.
+8. **Biblioteca visual:** os personagens atuais são formas geométricas genéricas e emojis na interface, não modelos 3D finais com anatomia, rig, expressões e animações específicas.
+9. **Animação:** o movimento atual é um salto senoidal simples aplicado ao grupo inteiro; não há caminhada articulada, dança coreografada, sincronização labial, interação ou keyframes.
+10. **Cenários:** existem cinco fundos simplificados; ainda não há biblioteca de objetos, profundidade artística, iluminação por cena ou variações de ambiente.
+11. **Formato e qualidade:** a câmera está configurada inicialmente para 16:9 e a gravação depende do suporte do navegador a MediaRecorder e WebM. Não existe pipeline de renderização final com perfis validados.
+12. **Acessibilidade móvel:** é necessário testar controles por toque, redimensionamento, orientação, desempenho, armazenamento e interrupções no Android.
+
+## Ordem de correção
+
+### P0 — Integridade
+- Introduzir modelo de projeto versionado e validação dos dados carregados.
+- Corrigir seleção de cena para atualizar cenário, elenco, câmera e áudio.
+- Implementar autosave seguro e feedback claro de salvamento.
+- Corrigir duplicação, exclusão e associação de mídia.
+
+### P1 — Composição e reprodução
+- Criar cálculo automático de enquadramento para elenco ativo e proporções diferentes.
+- Garantir margem de segurança para corpos e acessórios.
+- Implementar reprodução sequencial de todas as cenas e reinício coerente.
+- Construir uma linha do tempo real, com duração individual por cena.
+
+### P2 — Exportação real
+- Renderizar todas as cenas e transições na ordem do projeto.
+- Sincronizar faixas de áudio com a linha do tempo.
+- Detectar codecs suportados antes de iniciar; validar o arquivo final.
+- Mostrar limitações e erros de forma compreensível.
+
+### P3 — Qualidade de conteúdo
+- Criar pipeline de modelos 3D com identidade visual consistente.
+- Implementar rig e biblioteca de ações por personagem.
+- Construir cenários em camadas, com objetos e iluminação.
+- Adicionar câmera dirigida e transições.
+
+## Regra de validação
+
+Nenhum item será marcado como concluído apenas porque existe um botão ou uma opção visual. Deve funcionar no fluxo completo e ser testado em Android. Não chamar o protótipo atual de profissional antes de resolver os bloqueios P0 e P1 e validar exportação.
