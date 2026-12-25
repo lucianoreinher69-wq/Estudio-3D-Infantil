@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#78c9f2"><title>Estúdio 3D Infantil</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17233a;color:#fff;font:15px system-ui,-apple-system,sans-serif}header{padding:12px 16px;background:#243652;display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:18px;margin:0}.tag{font-size:11px;color:#c9e6ff}main{max-width:1100px;margin:auto;padding:12px}.stage{position:relative;background:#8ed5f5;border-radius:16px;overflow:hidden;aspect-ratio:16/9;min-height:210px;box-shadow:0 8px 28px #0005}canvas{display:block;width:100%;height:100%}.hint{position:absolute;left:10px;bottom:8px;background:#14243caa;padding:5px 9px;border-radius:9px;font-size:11px}.panel{background:#243652;border-radius:14px;padding:12px;margin-top:12px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,.filebtn{border:0;border-radius:10px;padding:10px 14px;background:#ffca58;color:#30230a;font-weight:700;font-size:14px}button.secondary{background:#395779;color:white}button:disabled{opacity:.4}label.filebtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}input[type=file]{display:none}.animals{display:flex;gap:7px;overflow-x:auto;padding:4px 0}.animal{white-space:nowrap;background:#395779;color:white;padding:8px 11px;border-radius:20px;font-size:13px}.animal.active{background:#ffca58;color:#30230a}.small{font-size:12px;color:#c6d8ed;margin:8px 0 0}audio{width:100%;margin-top:10px;height:36px}#status{font-size:12px;color:#bde6c7;margin-left:auto}
+</style>
+</head>
+<body>
+<header><div><h1>🐵 Estúdio 3D Infantil</h1><div class="tag">Seu palco musical • animação 3D no navegador</div></div><span>🎬</span></header>
+<main>
+<div class="stage" id="stage"><div class="hint">Palco completo • personagens de corpo inteiro</div></div>
+<section class="panel"><div class="controls">
+<button id="play">▶ Reproduzir</button><button id="pause" class="secondary">Ⅱ Pausar</button><button id="reset" class="secondary">↺ Reiniciar</button><button id="record">● Gravar vídeo</button><span id="status">Pronto para começar</span>
+</div><p class="small">Escolha a música no seu aparelho. A gravação é feita no próprio navegador e salva em WebM.</p>
+<label class="filebtn">🎵 Escolher música<input id="music" type="file" accept="audio/*"></label><audio id="audio" controls></audio>
+</section>
+<section class="panel"><b>🐾 Personagens do palco</b><div class="animals" id="animals"></div><p class="small">Toque em um personagem para destacá-lo. Todos permanecem visíveis no cenário.</p></section>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const stage=document.querySelector('#stage'), scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed5f5);scene.fog=new THREE.Fog(0x8ed5f5,24,55);
+const camera=new THREE.PerspectiveCamera(34,16/9,.1,100);camera.position.set(0,7.5,25);camera.lookAt(0,2.2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x70935a,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,12,8);sun.castShadow=true;scene.add(sun);
+const mat=(c,rough=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const green=mat(0x70bd62), red=mat(0xc94d46), cream=mat(0xffe7b8), dark=mat(0x332b32), white=mat(0xffffff), black=mat(0x17151b), wood=mat(0x9b603b), pink=mat(0xf39b9e);
+function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function ball(x,y,z,sx,sy,sz,m,p){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o}
+const floor=box(40,.25,22,green,0,-.12,0); 
+// Celeiro ao fundo, com portas e telhado bem visíveis
+box(12,6,.6,red,0,3.3,-7);const roof=new THREE.Mesh(new THREE.ConeGeometry(8,3,4),red);roof.position.set(0,7.6,-7);roof.rotation.y=Math.PI/4;roof.scale.set(1.15,1,0.55);roof.castShadow=true;scene.add(roof);
+box(3.1,3.8,.12,wood,0,1.95,-6.62);box(.12,3.8,.15,cream,0,1.95,-6.5);
+for(let x=-5.3;x<=5.3;x+=1.3){box(.14,1.2,.16,cream,x,.65,-5.8)}
+for(let x=-17;x<=17;x+=2.4){box(.12,1.1,.18,wood,x,.55,-2.8);box(2.4,.12,.18,wood,x+1.15,.8,-2.8)}
+// Nuvens decorativas
+for(const [x,y,z] of [[-9,9,-8],[8,10,-9],[12,7,-10]]){ball(x,y,z,1.4,.5,.45,white,scene);ball(x+1,y+.2,z,.9,.6,.5,white,scene);ball(x-1,y+.1,z,.8,.45,.45,white,scene)}
+const specs=[
+['Macaquinho','🐵',0x9a633e,0xffd09a,'monkey'],['Patinho','🐤',0xffd83d,0xffa52d,'duck'],['Gatinho','🐱',0xf0a45c,0xffdfbd,'cat'],['Ratinho','🐭',0x9c9da8,0xf1b7c2,'mouse'],['Galo','🐓',0xffffff,0xc94738,'rooster'],['Cobra','🐍',0x4aa85a,0xb9e66a,'snake'],['Cabritinho','🐐',0xe9e0d0,0xb9a98e,'goat'],['Mula','🐴',0x806047,0x34251e,'mule'],['Lula','🦑',0xc477c9,0xffb1d9,'squid'],['Cachorrinho','🐶',0xc58a50,0xf1d2a4,'dog'],['Vaquinha','🐮',0xf5f1e8,0x28252a,'cow'],['Cavalinho','🐎',0x9a6848,0x523322,'horse'],['Porquinho','🐷',0xf29aaf,0xffc2c9,'pig'],['Coelhinho','🐰',0xf4eee5,0xe6a9b7,'rabbit'],['Elefantinho','🐘',0x8b9eae,0xb6c6d2,'elephant']];
+const actors=[];
+function makeAnimal(spec,i){const [name,emoji,color,accent,type]=spec;const g=new THREE.Group();const bodymat=mat(color), acc=mat(accent);let body=ball(0,1.15,0,.72,.78,.52,bodymat,g);let head=ball(0,2.15,.12,.57,.58,.5,bodymat,g);
+ball(-.2,2.2,.56,.09,.12,.06,white,g);ball(.2,2.2,.56,.09,.12,.06,white,g);ball(-.19,2.2,.615,.045,.07,.025,black,g);ball(.21,2.2,.615,.045,.07,.025,black,g);
+ball(0,1.98,.64,.22,.14,.12,acc,g);
+for(const x of [-.42,.42]){const leg=box(.22,.7,.25,bodymat,x,.42,0,g);leg.position.y=.42}
+if(type==='duck'){ball(0,2.02,.67,.34,.12,.22,acc,g);ball(0,2.5,.1,.25,.16,.25,white,g)}
+if(type==='elephant'){ball(0,1.95,.72,.18,.42,.18,acc,g);for(const x of [-.55,.55])ball(x,2.1,.05,.3,.43,.13,acc,g)}
+if(type==='rabbit'||type==='cat'||type==='goat'||type==='donkey'||type==='horse'||type==='mule'){for(const x of [-.28,.28]){const ear=ball(x,2.85,.1,.13,.4,.12,acc,g);ear.rotation.z=x<0?.18:-.18}}
+if(type==='pig'){ball(-.15,2,.7,.12,.1,.07,black,g);ball(.15,2,.7,.12,.1,.07,black,g)}
+if(type==='cow'){for(const x of [-.4,.35])ball(x,1.3,.48,.2,.25,.08,white,g)}
+if(type==='monkey'){ball(0,2.55,.15,.36,.18,.35,acc,g);const tail=new THREE.Mesh(new THREE.TorusGeometry(.38,.08,8,24,Math.PI*1.55),bodymat);tail.position.set(.65,.85,-.05);tail.rotation.y=1;g.add(tail)}
+if(type==='snake'){body.scale.set(1.1,.48,.5);head.scale.set(.48,.45,.45);for(let j=0;j<3;j++)ball(-.5+j*.5,.7,.1,.28,.15,.3,bodymat,g)}
+if(type==='squid'){for(let j=0;j<6;j++){const t=box(.12,.85,.12,acc,-.4+j*.16,.35,.05,g);t.rotation.z=(j-2.5)*.13}}
+g.position.set((i-7)*2.05,0,(i%2)*.4);g.scale.setScalar(.78);scene.add(g);return {g,name,body,head,idx:i};}
+specs.forEach((s,i)=>actors.push(makeAnimal(s,i)));
+const list=document.querySelector('#animals');let selected=0;specs.forEach((s,i)=>{const b=document.createElement('button');b.className='animal'+(i===0?' active':'');b.textContent=s[1]+' '+s[0];b.onclick=()=>{selected=i;document.querySelectorAll('.animal').forEach((x,j)=>x.classList.toggle('active',j===i));actors.forEach((a,j)=>a.g.scale.setScalar(j===i?.9:.78));};list.appendChild(b)});
+let running=true,elapsed=0,last=0;const audio=document.querySelector('#audio');
+document.querySelector('#music').onchange=e=>{const f=e.target.files[0];if(f){audio.src=URL.createObjectURL(f);audio.load();document.querySelector('#status').textContent='Música carregada';}};
+document.querySelector('#play').onclick=()=>{running=true;audio.play().catch(()=>{});document.querySelector('#status').textContent='Reproduzindo';};
+document.querySelector('#pause').onclick=()=>{running=false;audio.pause();document.querySelector('#status').textContent='Pausado';};
+document.querySelector('#reset').onclick=()=>{elapsed=0;audio.pause();audio.currentTime=0;running=false;document.querySelector('#status').textContent='Cena reiniciada';};
+let recorder=null,chunks=[];
+document.querySelector('#record').onclick=()=>{const btn=document.querySelector('#record');if(recorder&&recorder.state==='recording'){recorder.stop();btn.textContent='● Gravar vídeo';return}
+if(!renderer.domElement.captureStream||!window.MediaRecorder){document.querySelector('#status').textContent='Gravação não suportada neste navegador';return}
+try{const stream=renderer.domElement.captureStream(30);if(audio.src&&audio.captureStream){const as=audio.captureStream();as.getAudioTracks().forEach(t=>stream.addTrack(t))}
+recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'});chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='brincadeira-de-letras.webm';a.click();document.querySelector('#status').textContent='Vídeo salvo no aparelho';};recorder.start();btn.textContent='■ Parar gravação';document.querySelector('#status').textContent='Gravando…';}catch(err){document.querySelector('#status').textContent='Não foi possível iniciar a gravação';}};
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(stage);
+function animate(t){requestAnimationFrame(animate);const dt=Math.min((t-last)/1000,.05);last=t;if(running)elapsed+=dt;actors.forEach((a,i)=>{const phase=elapsed*3+i*.65;a.g.position.y=Math.abs(Math.sin(phase))*.22;a.g.rotation.z=Math.sin(phase)*.045;a.g.rotation.y=Math.sin(phase*.5)*.12;});renderer.render(scene,camera)}requestAnimationFrame(animate);
+</script></body></html>
