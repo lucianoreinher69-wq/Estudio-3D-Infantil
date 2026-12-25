@@ -1,0 +1,425 @@
+{
+  "format": "estudio3d-creation",
+  "version": 1,
+  "name": "Demonstração de cenários variados",
+  "project": {
+    "name": "Demonstração de cenários variados",
+    "scenes": [
+      {
+        "title": "Sala de estar aconchegante",
+        "duration": 12,
+        "background": "ai",
+        "description": "Interior de uma casa acolhedora, com sofá, tapete, janela e estante.",
+        "cast": [
+          "Macaquinho"
+        ],
+        "motion": "wave",
+        "caption": "Bem-vindos à nossa casa!",
+        "sceneSpec": {
+          "backgroundColor": "#9bc9e8",
+          "groundColor": "#b58b63",
+          "hemisphereColor": "#fff1d5",
+          "lightColor": "#ffe1a6",
+          "lightIntensity": 2.2,
+          "objects": [
+            {
+              "type": "box",
+              "x": 0,
+              "y": 1.4,
+              "z": -8,
+              "width": 18,
+              "height": 3,
+              "depth": 0.35,
+              "color": "#f0d8b6"
+            },
+            {
+              "type": "box",
+              "x": 0,
+              "y": 0.12,
+              "z": -1,
+              "width": 20,
+              "height": 0.2,
+              "depth": 18,
+              "color": "#a66e49"
+            },
+            {
+              "type": "box",
+              "x": -3,
+              "y": 0.7,
+              "z": -3,
+              "width": 4,
+              "height": 1.1,
+              "depth": 1.3,
+              "color": "#c85f68"
+            },
+            {
+              "type": "box",
+              "x": -3,
+              "y": 1.3,
+              "z": -3.3,
+              "width": 4.2,
+              "height": 0.35,
+              "depth": 1.5,
+              "color": "#e88b8d"
+            },
+            {
+              "type": "box",
+              "x": 4,
+              "y": 1.4,
+              "z": -7.7,
+              "width": 3.2,
+              "height": 2.2,
+              "depth": 0.2,
+              "color": "#6c4b37"
+            },
+            {
+              "type": "box",
+              "x": 4,
+              "y": 1.5,
+              "z": -7.5,
+              "width": 2.6,
+              "height": 1.6,
+              "depth": 0.1,
+              "color": "glass"
+            },
+            {
+              "type": "box",
+              "x": 0,
+              "y": 0.08,
+              "z": -4,
+              "width": 8,
+              "height": 0.08,
+              "depth": 5,
+              "color": "#d7a85f"
+            },
+            {
+              "type": "box",
+              "x": 7,
+              "y": 1.5,
+              "z": -7.7,
+              "width": 2,
+              "height": 3,
+              "depth": 0.3,
+              "color": "#7d5239"
+            },
+            {
+              "type": "box",
+              "x": 7,
+              "y": 2.5,
+              "z": -7.4,
+              "width": 2.2,
+              "height": 0.15,
+              "depth": 0.5,
+              "color": "wood"
+            },
+            {
+              "type": "sphere",
+              "x": -7,
+              "y": 2,
+              "z": -6,
+              "width": 1.5,
+              "height": 1.5,
+              "depth": 1.5,
+              "color": "#4c9c5b"
+            },
+            {
+              "type": "cylinder",
+              "x": -7,
+              "y": 0.8,
+              "z": -6,
+              "width": 0.5,
+              "height": 1.6,
+              "depth": 0.5,
+              "color": "wood"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Recife submarino",
+        "duration": 12,
+        "background": "ai",
+        "description": "Fundo do mar com corais, rochas, algas e bolhas.",
+        "cast": [
+          "Patinho",
+          "Lula"
+        ],
+        "motion": "sway",
+        "caption": "Uma aventura no fundo do mar!",
+        "sceneSpec": {
+          "backgroundColor": "#073b67",
+          "groundColor": "#d8c18a",
+          "fogColor": "#167ca2",
+          "fogNear": 20,
+          "fogFar": 75,
+          "hemisphereColor": "#8bdcff",
+          "lightColor": "#b9f3ff",
+          "lightIntensity": 2.6,
+          "objects": [
+            {
+              "type": "box",
+              "x": 0,
+              "y": 0.1,
+              "z": -4,
+              "width": 40,
+              "height": 0.25,
+              "depth": 20,
+              "color": "sand"
+            },
+            {
+              "type": "rock",
+              "x": -12,
+              "y": 1,
+              "z": -9,
+              "width": 3,
+              "height": 2,
+              "depth": 2,
+              "color": "#697b83"
+            },
+            {
+              "type": "rock",
+              "x": 12,
+              "y": 1.2,
+              "z": -10,
+              "width": 4,
+              "height": 2.4,
+              "depth": 3,
+              "color": "#526d78"
+            },
+            {
+              "type": "cylinder",
+              "x": -8,
+              "y": 2,
+              "z": -6,
+              "width": 0.35,
+              "height": 3,
+              "depth": 0.35,
+              "color": "#e66b72"
+            },
+            {
+              "type": "sphere",
+              "x": -8,
+              "y": 3.5,
+              "z": -6,
+              "width": 2.3,
+              "height": 1,
+              "depth": 1.2,
+              "color": "#ee8c8d"
+            },
+            {
+              "type": "cylinder",
+              "x": -4,
+              "y": 1.7,
+              "z": -8,
+              "width": 0.3,
+              "height": 2.7,
+              "depth": 0.3,
+              "color": "#e8b34c"
+            },
+            {
+              "type": "sphere",
+              "x": -4,
+              "y": 3.2,
+              "z": -8,
+              "width": 2,
+              "height": 0.8,
+              "depth": 1,
+              "color": "#e8b34c"
+            },
+            {
+              "type": "cylinder",
+              "x": 7,
+              "y": 2,
+              "z": -7,
+              "width": 0.3,
+              "height": 3,
+              "depth": 0.3,
+              "color": "#48b88a"
+            },
+            {
+              "type": "sphere",
+              "x": 7,
+              "y": 3.5,
+              "z": -7,
+              "width": 1.8,
+              "height": 1,
+              "depth": 1,
+              "color": "#48b88a"
+            },
+            {
+              "type": "sphere",
+              "x": 2,
+              "y": 2,
+              "z": -5,
+              "width": 0.25,
+              "height": 0.25,
+              "depth": 0.25,
+              "color": "#b8f4ff"
+            },
+            {
+              "type": "sphere",
+              "x": 3,
+              "y": 3,
+              "z": -5,
+              "width": 0.4,
+              "height": 0.4,
+              "depth": 0.4,
+              "color": "#b8f4ff"
+            },
+            {
+              "type": "sphere",
+              "x": 4,
+              "y": 4.5,
+              "z": -5,
+              "width": 0.2,
+              "height": 0.2,
+              "depth": 0.2,
+              "color": "#b8f4ff"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Mercado medieval",
+        "duration": 12,
+        "background": "ai",
+        "description": "Rua de vila medieval com casas, telhados, barracas e lanternas.",
+        "cast": [
+          "Macaquinho",
+          "Cabritinho"
+        ],
+        "motion": "march",
+        "caption": "Vamos explorar a vila!",
+        "sceneSpec": {
+          "backgroundColor": "#f2b879",
+          "groundColor": "#ad8b62",
+          "hemisphereColor": "#ffe8c7",
+          "lightColor": "#ffd59b",
+          "lightIntensity": 2.4,
+          "objects": [
+            {
+              "type": "box",
+              "x": -9,
+              "y": 2,
+              "z": -9,
+              "width": 5,
+              "height": 4,
+              "depth": 1,
+              "color": "#e5b77b"
+            },
+            {
+              "type": "cone",
+              "x": -9,
+              "y": 5,
+              "z": -9,
+              "width": 6,
+              "height": 2.5,
+              "depth": 1.5,
+              "color": "#9d5146"
+            },
+            {
+              "type": "box",
+              "x": 0,
+              "y": 2.4,
+              "z": -10,
+              "width": 5,
+              "height": 4.8,
+              "depth": 1,
+              "color": "#e6d2a4"
+            },
+            {
+              "type": "cone",
+              "x": 0,
+              "y": 5.5,
+              "z": -10,
+              "width": 6,
+              "height": 2.5,
+              "depth": 1.5,
+              "color": "#6e7654"
+            },
+            {
+              "type": "box",
+              "x": 9,
+              "y": 2,
+              "z": -9,
+              "width": 5,
+              "height": 4,
+              "depth": 1,
+              "color": "#d99d78"
+            },
+            {
+              "type": "cone",
+              "x": 9,
+              "y": 5,
+              "z": -9,
+              "width": 6,
+              "height": 2.5,
+              "depth": 1.5,
+              "color": "#8a536e"
+            },
+            {
+              "type": "box",
+              "x": -4,
+              "y": 1.2,
+              "z": -5,
+              "width": 3,
+              "height": 2,
+              "depth": 1,
+              "color": "#8c573b"
+            },
+            {
+              "type": "box",
+              "x": -4,
+              "y": 2.4,
+              "z": -5,
+              "width": 3.4,
+              "height": 0.2,
+              "depth": 1.4,
+              "color": "#e7bc60"
+            },
+            {
+              "type": "cylinder",
+              "x": -5,
+              "y": 1.5,
+              "z": -4.5,
+              "width": 0.15,
+              "height": 3,
+              "depth": 0.15,
+              "color": "wood"
+            },
+            {
+              "type": "cylinder",
+              "x": -3,
+              "y": 1.5,
+              "z": -4.5,
+              "width": 0.15,
+              "height": 3,
+              "depth": 0.15,
+              "color": "wood"
+            },
+            {
+              "type": "sphere",
+              "x": -12,
+              "y": 6,
+              "z": -8,
+              "width": 0.45,
+              "height": 0.45,
+              "depth": 0.45,
+              "color": "gold"
+            },
+            {
+              "type": "sphere",
+              "x": 12,
+              "y": 6,
+              "z": -8,
+              "width": 0.45,
+              "height": 0.45,
+              "depth": 0.45,
+              "color": "gold"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
