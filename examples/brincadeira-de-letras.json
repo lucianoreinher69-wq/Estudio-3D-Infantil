@@ -1,0 +1,124 @@
+{
+  "format": "estudio3d-creation",
+  "version": 1,
+  "name": "Brincadeira de Letras — primeira montagem",
+  "project": {
+    "name": "Brincadeira de Letras — primeira montagem",
+    "scenes": [
+      {
+        "title": "Abertura no celeiro",
+        "duration": 12,
+        "background": "barn",
+        "description": "Celeiro infantil acolhedor, portas abertas, feno, flores e céu azul. Enquadramento amplo, espaço livre para mostrar os personagens inteiros.",
+        "cast": [
+          "Macaquinho"
+        ],
+        "motion": "wave",
+        "caption": "Vamos brincar com as letras!"
+      },
+      {
+        "title": "O patinho chegou",
+        "duration": 12,
+        "background": "village",
+        "description": "Vila infantil colorida com caminho largo, árvores arredondadas e casinhas alegres.",
+        "cast": [
+          "Macaquinho",
+          "Patinho"
+        ],
+        "motion": "dance",
+        "caption": "P de patinho!"
+      },
+      {
+        "title": "Amigos da fazenda",
+        "duration": 12,
+        "background": "barn",
+        "description": "Fazendinha ensolarada com cerca baixa, celeiro ao fundo e gramado amplo.",
+        "cast": [
+          "Macaquinho",
+          "Gatinho",
+          "Cachorrinho"
+        ],
+        "motion": "bounce",
+        "caption": "G de gatinho! C de cachorrinho!"
+      },
+      {
+        "title": "A turma pequenina",
+        "duration": 12,
+        "background": "forest",
+        "description": "Clareira de floresta encantada, cogumelos grandes, flores coloridas e árvores amigáveis.",
+        "cast": [
+          "Macaquinho",
+          "Ratinho",
+          "Coelhinho"
+        ],
+        "motion": "march",
+        "caption": "R de ratinho! C de coelhinho!"
+      },
+      {
+        "title": "Grandes amigos",
+        "duration": 12,
+        "background": "mountains",
+        "description": "Campo verde diante de montanhas mágicas, flores e céu luminoso.",
+        "cast": [
+          "Macaquinho",
+          "Elefantinho",
+          "Vaquinha"
+        ],
+        "motion": "sway",
+        "caption": "E de elefantinho! V de vaquinha!"
+      },
+      {
+        "title": "A festa continua",
+        "duration": 12,
+        "background": "beach",
+        "description": "Praia infantil ensolarada, mar azul tranquilo, areia dourada e coqueiros arredondados.",
+        "cast": [
+          "Macaquinho",
+          "Cavalinho",
+          "Porquinho"
+        ],
+        "motion": "dance",
+        "caption": "C de cavalinho! P de porquinho!"
+      },
+      {
+        "title": "Mais amigos aparecem",
+        "duration": 12,
+        "background": "forest",
+        "description": "Jardim mágico com árvores coloridas, flores, pequenas pedras e clareira para dançar.",
+        "cast": [
+          "Macaquinho",
+          "Cabritinho",
+          "Mula"
+        ],
+        "motion": "march",
+        "caption": "C de cabritinho! M de mula!"
+      },
+      {
+        "title": "Surpresa do mar",
+        "duration": 12,
+        "background": "beach",
+        "description": "Fundo marinho lúdico visto como cenário de fantasia, corais grandes, bolhas e tons azul-turquesa.",
+        "cast": [
+          "Macaquinho",
+          "Lula",
+          "Cobra"
+        ],
+        "motion": "sway",
+        "caption": "L de lula! C de cobra!"
+      },
+      {
+        "title": "Final com toda a alegria",
+        "duration": 12,
+        "background": "village",
+        "description": "Praça de vila festiva com bandeirinhas, flores, casinhas coloridas e céu de pôr do sol.",
+        "cast": [
+          "Macaquinho",
+          "Galo",
+          "Patinho"
+        ],
+        "motion": "dance",
+        "caption": "Aprender brincando é muito legal!"
+      }
+    ]
+  }
+}
