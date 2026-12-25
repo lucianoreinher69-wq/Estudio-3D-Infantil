@@ -83,3 +83,11 @@ Pendências que continuam bloqueando a versão profissional:
 - Foram adicionados controles para mover cenas para cima e para baixo sem perder a seleção da cena ativa.
 - A linha do tempo é uma visão geral de montagem, não uma timeline profissional com faixas, keyframes ou edição de áudio quadro a quadro.
 - A alteração passou por verificações estruturais do código; ainda requer validação de interação e layout em navegador Android.
+
+
+## Atualização de progresso geral e ergonomia móvel — 25/12/2026
+
+- O relógio e a barra de progresso da prévia agora acumulam o tempo das cenas anteriores e mostram a posição no vídeo inteiro, além do índice da cena atual.
+- O cálculo usa a duração individual de cada cena e aceita projetos com duração total superior a 60 minutos, exibindo horas quando necessário.
+- Os controles receberam alvos de toque maiores, foco visível para teclado/acessibilidade e ajustes de espaçamento para telas estreitas.
+- **Validação pendente:** as mudanças foram aplicadas ao código e registradas no GitHub, mas ainda não foram testadas em navegador Android real. A exportação continua sujeita aos limites de WebM/MediaRecorder do navegador.
