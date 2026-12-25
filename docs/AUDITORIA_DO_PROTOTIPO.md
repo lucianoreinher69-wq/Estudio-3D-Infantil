@@ -75,3 +75,11 @@ Pendências que continuam bloqueando a versão profissional:
 - A detecção gera um pulso curto que reforça os movimentos do preset de dança; o restante do movimento continua suave e procedural.
 - A interface mostra uma estimativa aproximada de BPM após detectar intervalos consistentes e reinicia a análise quando a música do projeto muda.
 - **Limite conhecido:** é uma estimativa simples em tempo real, sujeita a falsos positivos/negativos conforme a mixagem. Não substitui análise musical offline nem sincronização semântica/coreografia por letra.
+
+
+## Atualização da edição de cenas — 25/12/2026
+
+- A lista de cenas agora apresenta uma linha do tempo visual simplificada: ordem, posição acumulada aproximada, duração individual e barra proporcional à duração total do projeto.
+- Foram adicionados controles para mover cenas para cima e para baixo sem perder a seleção da cena ativa.
+- A linha do tempo é uma visão geral de montagem, não uma timeline profissional com faixas, keyframes ou edição de áudio quadro a quadro.
+- A alteração passou por verificações estruturais do código; ainda requer validação de interação e layout em navegador Android.
