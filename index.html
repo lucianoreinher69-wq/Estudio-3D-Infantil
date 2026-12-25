@@ -149,7 +149,8 @@ function buildBackground(){
  if(type!=='space'){ball(-12,1.1,-10,10,2,.5,mat(type==='beach'?0x6bb8c5:0x4b9c62),bgGroup);ball(11,1.2,-10,11,2.2,.5,mat(type==='beach'?0x5aa9bf:0x3d8c59),bgGroup)}
  if(type==='ai'){
   // Cenário composto: cada recurso é independente para permitir misturar temas.
-  const has=(...terms)=>terms.some(term=>prompt.includes(term));
+  const normalizedPrompt=prompt.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const has=(...terms)=>terms.some(term=>normalizedPrompt.includes(term.normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
   const night=has('noite','lua','estrelas','noturno'),water=has('mar','praia','oceano','rio','lago','cachoeira','cascata'),waterfall=has('cachoeira','cascata','queda dagua','queda d agua'),snow=has('neve','inverno','gelo'),castle=has('castelo','princesa','medieval','dragão','dragao','reino'),city=has('cidade','rua','prédios','predios','metrópole','metropole'),forest=has('floresta','selva','bosque','jardim','árvores','arvores'),space=has('espaço','planeta','galáxia','galaxia','universo'),volcano=has('vulcão','vulcao','lava'),bridge=has('ponte','passarela'),dragon=has('dragão','dragao'),rainbow=has('arco-íris','arco iris'),flowers=has('flores','florido','jardim'),mushrooms=has('cogumelos','fungos'),rain=has('chuva','chuvoso','tempestade');
   const seeded=(seed)=>{let n=seed>>>0;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}};
   const rand=seeded([...prompt].reduce((a,c)=>a+c.charCodeAt(0),23));
