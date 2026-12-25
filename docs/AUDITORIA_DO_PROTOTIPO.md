@@ -99,3 +99,13 @@ Pendências que continuam bloqueando a versão profissional:
 - O céu e o piso recebem paletas próprias para os novos ambientes.
 - A validação de backup foi ampliada para preservar os identificadores desses cenários ao importar projetos.
 - **Limite:** os ambientes continuam sendo construídos proceduralmente com geometrias simples; não são cenários cinematográficos com assets de alta qualidade. Ainda precisam de avaliação visual e de desempenho em Android real.
+
+
+## Criador de cenários por descrição — 25/12/2026
+
+- A interface agora oferece um campo de texto para descrever o ambiente desejado e um comando para criar a cena a partir dessa descrição.
+- A primeira versão usa um interpretador local de palavras-chave e composição procedural em Three.js: identifica temas como castelo, cidade, floresta/selva, praia/mar/cachoeira, neve, espaço e vulcão e monta elementos 3D editáveis correspondentes.
+- A descrição fica salva dentro da cena e é preservada nos backups. Quando o texto cita um dos animais da biblioteca, o elenco pode ser ajustado automaticamente; pedidos de dança, marcha, aceno ou salto também podem selecionar o movimento correspondente.
+- A criação local não exige créditos, chave de API ou conexão com um serviço de IA.
+- **Distinção importante:** esta etapa ainda não usa um modelo generativo de IA. É um primeiro motor inteligente baseado em regras e geometrias procedurais; pedidos fora dos temas reconhecidos recebem uma composição genérica. Para interpretar qualquer pedido livre com maior criatividade e produzir cenários realmente únicos, será necessária uma integração futura com um modelo de IA e um serviço de geração/obtenção de assets, com avaliação de custos, privacidade e funcionamento online.
+- Foi feita validação sintática do JavaScript principal após a alteração. Isso não substitui o teste visual e funcional em navegador Android real.
