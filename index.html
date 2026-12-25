@@ -150,7 +150,8 @@ function renderSceneSpec(spec){
  if(spec.lightColor)scene.children.filter(o=>o.isDirectionalLight).forEach(o=>o.color.set(pickColor(spec.lightColor)));
  if(Number.isFinite(Number(spec.lightIntensity)))scene.children.filter(o=>o.isDirectionalLight).forEach(o=>o.intensity=Math.max(0,Math.min(5,Number(spec.lightIntensity))));
  for(const o of spec.objects.slice(0,180)){if(!o||typeof o!=='object')continue;
-  const type=String(o.type||'box').toLowerCase(),x=Number(o.x)||0,y=Number(o.y)||0,z=Number(o.z)||-7,w=Math.max(.08,Math.min(50,Number(o.width)||1)),h=Math.max(.08,Math.min(40,Number(o.height)||1)),d=Math.max(.08,Math.min(50,Number(o.depth)||1)),color=pickColor(o.color),opacity=Math.max(.05,Math.min(1,Number(o.opacity)||1)),m=mat(color);let mesh;
+  const type=String(o.type||'box').toLowerCase(),x=Number(o.x)||0,y=Number(o.y)||0,z=Number(o.z)||-7,w=Math.max(.08,Math.min(50,Number(o.width)||1)),h=Math.max(.08,Math.min(40,Number(o.height)||1)),d=Math.max(.08,Math.min(50,Number(o.depth)||1)),color=pickColor(o.color),opacity=Math.max(.05,Math.min(1,Number(o.opacity)||1)),m=mat(color).clone();let mesh;
+  m.roughness=Math.max(0,Math.min(1,Number.isFinite(Number(o.roughness))?Number(o.roughness):.86));m.metalness=Math.max(0,Math.min(1,Number(o.metalness)||0));if(o.emissive)m.emissive.set(pickColor(o.emissive));if(Number.isFinite(Number(o.emissiveIntensity)))m.emissiveIntensity=Math.max(0,Math.min(3,Number(o.emissiveIntensity)));if(o.wireframe===true)m.wireframe=true;if(o.flatShading===true)m.flatShading=true;
   if(opacity<1){m.transparent=true;m.opacity=opacity; m.depthWrite=opacity>.98}
   if(type==='sphere'||type==='rock'||type==='cloud'||type==='tree-crown'||type==='bush'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.5,20,14),m);mesh.scale.set(w,h,d)}
   else if(type==='cone'||type==='mountain'||type==='tree'||type==='roof'){mesh=new THREE.Mesh(new THREE.ConeGeometry(.5,1,Math.max(3,Math.min(16,Number(o.sides)||6))),m);mesh.scale.set(w,h,d)}
