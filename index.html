@@ -11,7 +11,7 @@
 <header><div><h1>🎬 Estúdio 3D Infantil</h1><div class="sub">Um estúdio para criar muitos vídeos, músicas e histórias</div></div><span>🐵✨</span></header>
 <main>
 <div class="panel">
- <div class="toolbar"><button class="primary" id="newProject">＋ Novo projeto</button><button id="saveProject">💾 Salvar projeto</button><button id="duplicateProject">Duplicar</button><button id="backupProjects">Baixar backup</button><button id="importProjects">Importar backup</button><input id="backupFile" type="file" accept="application/json,.json" style="display:none"><button class="danger" id="deleteProject">Excluir</button><span class="status" id="status">Projeto pronto</span></div>
+ <div class="toolbar"><button class="primary" id="newProject">＋ Novo projeto</button><button id="saveProject">💾 Salvar projeto</button><button id="duplicateProject">Duplicar</button><button id="backupProjects">Baixar backup</button><button id="importProjects">Importar criação / backup</button><input id="backupFile" type="file" accept="application/json,.json" style="display:none"><button class="danger" id="deleteProject">Excluir</button><span class="status" id="status">Projeto pronto</span></div>
  <div class="field"><label>Projeto atual</label><input id="projectName" type="text" value="Meu primeiro desenho musical" maxlength="70"></div>
  <div id="projectList" class="project-list"></div>
 </div>
@@ -24,7 +24,7 @@
    <div class="toolbar"><span class="small">Duração desta cena</span><input id="duration" type="number" min="2" max="180" value="30" style="width:82px"><span class="small">segundos</span><span id="clock" class="status">00:00 / 00:30</span></div>
   </section>
   <section class="panel">
-   <div class="section-title">🎞️ Cenas deste vídeo</div>
+   <div class="section-title">🎞️ Cenas deste vídeo</div><p class="small">Você pode pedir ao ChatGPT para preparar um projeto completo e importar o arquivo JSON aqui em “Importar criação / backup”. O estúdio monta as cenas com os recursos disponíveis, sem API paga.</p>
    <div class="toolbar"><button class="primary" id="addScene">＋ Adicionar cena</button><button id="copyScene">Duplicar cena</button><button class="danger" id="removeScene">Excluir cena</button></div>
    <div id="sceneList" class="scene-list"></div>
    <p class="small">Cada projeto pode ter várias cenas. Selecione uma cena para editar o elenco e o cenário dela.</p>
@@ -74,7 +74,30 @@ async function getMusic(key){if(!key)return null;const d=await db;return new Pro
 async function delMusic(key){if(!key)return;const d=await db;d.transaction('music','readwrite').objectStore('music').delete(key)}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
 async function exportBackup(){try{const music={};for(const p of projects){if(p.musicKey&&!music[p.musicKey]){const blob=await getMusic(p.musicKey);if(blob)music[p.musicKey]=await blobToDataURL(blob)}}const payload={format:'estudio3d-backup',version:1,createdAt:new Date().toISOString(),projects,music};const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-estudio-3d-infantil.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Backup dos projetos e músicas baixado')}catch(e){status('Não foi possível criar o backup')}}
-async function importBackup(file){try{const payload=JSON.parse(await file.text());if(payload.format!=='estudio3d-backup'||!Array.isArray(payload.projects)||!payload.projects.length)throw new Error('invalid');for(const [key,data] of Object.entries(payload.music||{})){if(typeof data==='string'&&data.startsWith('data:'))await putMusic(key,await fetch(data).then(r=>r.blob()))}const validBackgrounds=['barn','forest','beach','school','space','mountains','village','ai'],validMotions=['dance','march','wave','bounce','sway'],usedIds=new Set();const incoming=payload.projects.filter(p=>p&&Array.isArray(p.scenes)).map(p=>{let id=typeof p.id==='string'&&p.id&&!usedIds.has(p.id)?p.id:crypto.randomUUID();usedIds.add(id);const scenes=p.scenes.filter(sc=>sc&&typeof sc==='object').map((sc,i)=>{const base=defaultScene(Math.max(2,Math.min(180,Number(sc.duration)||30)));return {...base,title:String(sc.title||'Cena '+(i+1)).slice(0,60),background:validBackgrounds.includes(sc.background)?sc.background:'barn',aiPrompt:String(sc.aiPrompt||'').slice(0,280),duration:Math.max(2,Math.min(180,Number(sc.duration)||30)),motion:validMotions.includes(sc.motion)?sc.motion:'dance',caption:String(sc.caption||'').slice(0,90),cast:Array.isArray(sc.cast)?specs.map((_,j)=>!!sc.cast[j]):base.cast}});return {id,name:String(p.name||'Projeto importado').slice(0,70),duration:Math.max(2,Math.min(180,Number(p.duration)||30)),scenes:scenes.length?scenes:[defaultScene()],musicKey:typeof p.musicKey==='string'?p.musicKey:null,musicName:String(p.musicName||'')}}).filter(p=>p.scenes.length);if(!incoming.length)throw new Error('empty');projects=incoming;current=projects[0];sceneIndex=0;musicBlob=await getMusic(current.musicKey);setAudio();persist();syncEditor();buildBackground();buildActors();updateClock();status('Backup importado com '+projects.length+' projeto(s)')}catch(e){status('Backup inválido ou não foi possível restaurar os arquivos')}}
+async function importBackup(file){try{
+ const payload=JSON.parse(await file.text());
+ const isBackup=payload.format==='estudio3d-backup';
+ const isCreation=payload.format==='estudio3d-creation';
+ const sourceProjects=Array.isArray(payload.projects)?payload.projects:(payload.project?[payload.project]:(Array.isArray(payload.scenes)?[{name:payload.name||'Criação do ChatGPT',scenes:payload.scenes}]:[]));
+ if((!isBackup&&!isCreation)||!sourceProjects.length)throw new Error('invalid');
+ if(isBackup)for(const [key,data] of Object.entries(payload.music||{})){if(typeof data==='string'&&data.startsWith('data:'))await putMusic(key,await fetch(data).then(r=>r.blob()))}
+ const validBackgrounds=['barn','forest','beach','school','space','mountains','village','ai'],validMotions=['dance','march','wave','bounce','sway'],usedIds=new Set();
+ const incoming=sourceProjects.filter(p=>p&&Array.isArray(p.scenes)).map((p,pi)=>{
+  let id=typeof p.id==='string'&&p.id&&!usedIds.has(p.id)?p.id:crypto.randomUUID();usedIds.add(id);
+  const scenes=p.scenes.filter(sc=>sc&&typeof sc==='object').map((sc,i)=>{
+   const base=defaultScene(Math.max(2,Math.min(180,Number(sc.duration)||30)));
+   const namedCast=Array.isArray(sc.cast)&&sc.cast.some(v=>typeof v==='string');
+   const cast=namedCast?specs.map(spec=>sc.cast.some(v=>String(v).toLowerCase()===String(spec[0]).toLowerCase()||String(v).toLowerCase()===String(spec[1]).toLowerCase()||String(v).toLowerCase()===String(spec[4]).toLowerCase())):(Array.isArray(sc.cast)?specs.map((_,j)=>!!sc.cast[j]):base.cast);
+   const bg=String(sc.background||sc.environment||'barn').toLowerCase();
+   const motion=String(sc.motion||sc.action||'dance').toLowerCase();
+   return {...base,title:String(sc.title||sc.name||'Cena '+(i+1)).slice(0,60),background:validBackgrounds.includes(bg)?bg:'ai',aiPrompt:String(sc.aiPrompt||sc.description||sc.prompt||'').slice(0,280),duration:Math.max(2,Math.min(180,Number(sc.duration)||30)),motion:validMotions.includes(motion)?motion:'dance',caption:String(sc.caption||sc.subtitle||'').slice(0,90),cast};
+  });
+  return {id,name:String(p.name||p.title||'Projeto importado '+(pi+1)).slice(0,70),duration:Math.max(2,Math.min(180,Number(p.duration)||scenes.reduce((n,x)=>n+(Number(x.duration)||30),0)||30)),scenes:scenes.length?scenes:[defaultScene()],musicKey:isBackup&&typeof p.musicKey==='string'?p.musicKey:null,musicName:isBackup?String(p.musicName||''):String(p.musicName||'')};
+ }).filter(p=>p.scenes.length);
+ if(!incoming.length)throw new Error('empty');
+ projects=incoming;current=projects[0];sceneIndex=0;musicBlob=await getMusic(current.musicKey);setAudio();persist();syncEditor();buildBackground();buildActors();updateClock();status((isCreation?'Criação':'Backup')+' importado com '+projects.length+' projeto(s)');
+ }catch(e){status('Arquivo inválido ou não foi possível importar a criação')}}
+
 function persist(){try{localStorage.setItem('estudio3d-projects',JSON.stringify(projects));return true}catch(err){status('Armazenamento cheio: exporte uma cópia dos projetos e libere espaço');return false}}let persistTimer=null;function schedulePersist(){clearTimeout(persistTimer);persistTimer=setTimeout(persist,350)}window.addEventListener('pagehide',()=>{clearTimeout(persistTimer);persist()});
 function activeScene(){return current.scenes[sceneIndex]}
 function renderProjects(){const root=$('#projectList');root.innerHTML='';projects.forEach(p=>{const d=document.createElement('div');d.className='project-item';const b=document.createElement('button');b.textContent=(p.id===current.id?'▶ ':'')+p.name;b.onclick=()=>loadProject(p.id);const info=document.createElement('span');info.className='small';info.textContent=p.scenes.length+' cena(s)';d.append(b,info);root.append(d)})}
