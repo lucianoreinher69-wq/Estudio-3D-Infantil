@@ -151,3 +151,43 @@ Adicionar pacotes de animais, personagens, cenários, roupas, objetos e moviment
 ## Regra de trabalho
 
 Cada etapa deve resultar em uma entrega verificável, com testes e notas de versão. Não mascarar limitações com botões falsos ou opções que ainda não funcionam. Priorizar estabilidade, enquadramento, qualidade visual e facilidade de uso antes de acrescentar dezenas de recursos.
+
+
+## Fluxo gratuito de criação assistida pelo ChatGPT
+
+O estúdio aceita projetos no formato JSON `estudio3d-creation`. O ChatGPT pode preparar o arquivo de criação nesta conversa, sem chave de API, e o usuário o importa pelo botão **Importar criação / backup**. O botão **Baixar modelo IA** fornece um exemplo editável da estrutura.
+
+Formato mínimo:
+
+```json
+{
+  "format": "estudio3d-creation",
+  "version": 1,
+  "name": "Aventura dos animais",
+  "project": {
+    "name": "Aventura dos animais",
+    "scenes": [
+      {
+        "title": "Abertura",
+        "duration": 12,
+        "background": "ai",
+        "description": "Clareira ensolarada, flores e árvores coloridas",
+        "cast": ["Macaquinho", "Patinho"],
+        "motion": "wave",
+        "caption": "Vamos começar!"
+      }
+    ]
+  }
+}
+```
+
+Campos aceitos por cena:
+- `title`: título da cena (até 60 caracteres).
+- `duration`: duração em segundos (2 a 180).
+- `background`: `barn`, `forest`, `beach`, `school`, `space`, `mountains`, `village` ou `ai`.
+- `description`: descrição usada como prompt do cenário procedural quando o fundo é `ai`.
+- `cast`: nomes dos animais existentes na biblioteca.
+- `motion`: `dance`, `march`, `wave`, `bounce` ou `sway`.
+- `caption`: legenda opcional (até 90 caracteres).
+
+Este fluxo não chama um modelo externo nem gera automaticamente malhas 3D profissionais. O ChatGPT faz o planejamento e a composição do JSON nesta conversa; o estúdio converte os dados para os recursos procedurais disponíveis. Imagens, modelos rigados e renderização avançada continuam sendo etapas futuras e devem usar recursos gratuitos ou ser claramente identificados como dependentes de serviço externo.
