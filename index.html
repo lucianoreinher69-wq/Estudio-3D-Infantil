@@ -21,7 +21,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const stage=document.querySelector('#stage'), scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed5f5);scene.fog=new THREE.Fog(0x8ed5f5,24,55);
-const camera=new THREE.PerspectiveCamera(34,16/9,.1,100);camera.position.set(0,7.5,25);camera.lookAt(0,2.2,0);
+const camera=new THREE.PerspectiveCamera(40,16/9,.1,100);camera.position.set(0,8,28);camera.lookAt(0,2.5,0);
 const renderer=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x70935a,2));const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-6,12,8);sun.castShadow=true;scene.add(sun);
 const mat=(c,rough=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
