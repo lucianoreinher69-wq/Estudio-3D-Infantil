@@ -32,7 +32,7 @@
   <section class="panel">
    <div class="section-title">🧩 Modelos 3D próprios (GLB)</div>
    <div class="toolbar"><label class="filebtn">＋ Importar modelo 3D<input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label><button id="clearModels">Remover modelos da cena</button></div>
-   <p class="small" id="modelStatus">Importe arquivos .glb do aparelho. Os modelos ficam guardados neste navegador e associados à cena atual.</p>
+   <p class="small" id="modelStatus">Importe arquivos .glb do aparelho. Os modelos ficam guardados neste navegador e associados à cena atual.</p>\n   <div id="modelList" class="asset-list"></div>
   </section>
   <section class="panel">
    <div class="section-title">🎵 Música e áudio</div>
@@ -120,8 +120,25 @@ function activeScene(){return current.scenes[sceneIndex]}
 function renderProjects(){const root=$('#projectList');root.innerHTML='';projects.forEach(p=>{const d=document.createElement('div');d.className='project-item';const b=document.createElement('button');b.textContent=(p.id===current.id?'▶ ':'')+p.name;b.onclick=()=>loadProject(p.id);const info=document.createElement('span');info.className='small';info.textContent=p.scenes.length+' cena(s)';d.append(b,info);root.append(d)})}
 function renderScenes(){const root=$('#sceneList');root.innerHTML='';const total=current.scenes.reduce((sum,sc)=>sum+(Number(sc.duration)||current.duration||30),0)||1;let offset=0;current.scenes.forEach((s,i)=>{const duration=Math.max(2,Number(s.duration)||current.duration||30),d=document.createElement('div');d.className='scene-item'+(i===sceneIndex?' selected':'');const b=document.createElement('button');b.className='scene-select'+(i===sceneIndex?' active':'');b.textContent=(i+1)+'. '+(s.title||'Cena '+(i+1));b.title=b.textContent;b.onclick=()=>selectScene(i);const meta=document.createElement('div');meta.className='scene-meta';const time=document.createElement('span');time.textContent='00:'+String(Math.floor(offset/60)).padStart(2,'0')+':'+String(Math.floor(offset%60)).padStart(2,'0');const length=document.createElement('span');length.textContent=duration+' s';meta.append(time,length);const track=document.createElement('div');track.className='scene-track';const fill=document.createElement('span');fill.style.width=(duration/total*100)+'%';track.append(fill);const tools=document.createElement('div');tools.className='scene-tools';const up=document.createElement('button');up.textContent='↑';up.title='Mover cena para cima';up.disabled=i===0;up.onclick=()=>moveScene(i,-1);const down=document.createElement('button');down.textContent='↓';down.title='Mover cena para baixo';down.disabled=i===current.scenes.length-1;down.onclick=()=>moveScene(i,1);tools.append(up,down);d.append(b,meta,track,tools);root.append(d);offset+=duration})}function moveScene(index,delta){const target=index+delta;if(target<0||target>=current.scenes.length)return;const item=current.scenes.splice(index,1)[0];current.scenes.splice(target,0,item);if(sceneIndex===index)sceneIndex=target;else if(delta<0&&sceneIndex===target)sceneIndex++;else if(delta>0&&sceneIndex===target)sceneIndex--;renderScenes();persist();status('Ordem das cenas atualizada')}
 function renderCast(){const root=$('#animals');root.innerHTML='';specs.forEach((s,i)=>{const b=document.createElement('button');b.className='animal '+(activeScene().cast[i]?'active':'off');b.textContent=s[1]+' '+s[0];b.onclick=()=>{activeScene().cast[i]=!activeScene().cast[i];b.classList.toggle('active',activeScene().cast[i]);b.classList.toggle('off',!activeScene().cast[i]);buildActors();persist()};root.append(b)})}
-function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#scenePrompt').value=activeScene().aiPrompt||'';$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';renderProjects();renderScenes();renderCast()}
-function selectScene(i){running=false;$('#audio').pause();sceneIndex=Math.max(0,Math.min(i,current.scenes.length-1));elapsed=0;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#scenePrompt').value=activeScene().aiPrompt||'';$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';renderScenes();renderCast();buildBackground();buildActors();updateClock()}
+function renderModelControls(){
+ const host=$('#modelList');if(!host)return;host.replaceChildren();
+ const items=activeScene().sceneSpec?.models||[];
+ if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='Nenhum modelo GLB nesta cena.';host.append(p);return}
+ items.forEach((item,index)=>{
+  const card=document.createElement('div');card.className='panel';card.style.margin='0';card.style.padding='9px';
+  const title=document.createElement('div');title.className='small';title.textContent=(index+1)+'. '+(item.name||'Modelo 3D');card.append(title);
+  const grid=document.createElement('div');grid.className='toolbar';
+  [['Escala','scale',.1,10,.1],['X','x',-20,20,.1],['Y','y',-10,20,.1],['Z','z',-30,10,.1]].forEach(([label,key,min,max,step])=>{
+   const wrap=document.createElement('label');wrap.className='small';wrap.textContent=label+' ';
+   const input=document.createElement('input');input.type='number';input.min=min;input.max=max;input.step=step;input.value=Number(item[key]??(key==='scale'?1:key==='z'?-7:0));input.style.width='76px';
+   input.onchange=()=>{const value=Number(input.value);if(!Number.isFinite(value))return;item[key]=Math.max(min,Math.min(max,value));input.value=item[key];buildBackground();persist()};
+   wrap.append(input);grid.append(wrap);
+  });
+  card.append(grid);host.append(card);
+ });
+}
+function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#scenePrompt').value=activeScene().aiPrompt||'';$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';renderProjects();renderScenes();renderCast();renderModelControls()}
+function selectScene(i){running=false;$('#audio').pause();sceneIndex=Math.max(0,Math.min(i,current.scenes.length-1));elapsed=0;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#scenePrompt').value=activeScene().aiPrompt||'';$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';renderScenes();renderCast();renderModelControls();buildBackground();buildActors();updateClock()}
 async function loadProject(id){current=projects.find(p=>p.id===id);sceneIndex=0;elapsed=0;musicBlob=await getMusic(current.musicKey);setAudio();syncEditor();buildBackground();buildActors();updateClock();status('Projeto aberto')}
 function setAudio(){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=musicBlob?URL.createObjectURL(musicBlob):null;$('#audio').src=musicUrl||'';beatPulse=0;bassBaseline=0;lastBeatAt=0;beatInterval=0;lastBeatGap=0;$('#beatStatus').textContent=musicUrl?'Ritmo: pronto para analisar':'Ritmo: aguardando música'}
 $('#creationTemplate').onclick=downloadCreationTemplate;$('#backupProjects').onclick=exportBackup;$('#importProjects').onclick=()=>$('#backupFile').click();$('#backupFile').onchange=async e=>{const file=e.target.files[0];if(file)await importBackup(file);e.target.value=''};
@@ -150,7 +167,7 @@ $('#modelFile').onchange=async e=>{
   if(!Array.isArray(sc.sceneSpec.models))sc.sceneSpec.models=[];
   sc.sceneSpec.models.push({key,name:file.name,scale:1,x:0,y:0,z:-7});
   buildBackground();persist();
-  $('#modelStatus').textContent=sc.sceneSpec.models.length+' modelo(s) associado(s) à cena. Último: '+file.name;
+  $('#modelStatus').textContent=sc.sceneSpec.models.length+' modelo(s) associado(s) à cena. Último: '+file.name;renderModelControls();
   status('Modelo 3D importado');
  }catch(err){status('Não foi possível guardar o modelo neste aparelho')}
  e.target.value='';
@@ -159,7 +176,7 @@ $('#clearModels').onclick=async()=>{
  const sc=activeScene(),items=sc.sceneSpec?.models||[];
  for(const item of items)await delModel(item.key);
  if(sc.sceneSpec)sc.sceneSpec.models=[];
- buildBackground();persist();$('#modelStatus').textContent='Modelos removidos desta cena';status('Cena limpa');
+ buildBackground();persist();$('#modelStatus').textContent='Modelos removidos desta cena';renderModelControls();status('Cena limpa');
 };
 $('#musicFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const key=crypto.randomUUID();try{await putMusic(key,file);if(current.musicKey)await delMusic(current.musicKey);current.musicKey=key;current.musicName=file.name;musicBlob=file;setAudio();persist();$('#musicName').textContent=file.name;status('Música guardada neste projeto')}catch(err){status('Não foi possível guardar a música no navegador')}};
 const stage=$('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed5f5);
