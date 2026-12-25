@@ -127,12 +127,14 @@ function renderModelControls(){
  if(!items.length){const p=document.createElement('p');p.className='small';p.textContent='Nenhum modelo GLB nesta cena.';host.append(p);return}
  items.forEach((item,index)=>{
   const card=document.createElement('div');card.className='panel';card.style.margin='0';card.style.padding='9px';
-  const title=document.createElement('div');title.className='small';title.textContent=(index+1)+'. '+(item.name||'Modelo 3D');card.append(title);
+  const head=document.createElement('div');head.className='toolbar';head.style.justifyContent='space-between';
+  const title=document.createElement('div');title.className='small';title.textContent=(index+1)+'. '+(item.name||'Modelo 3D');head.append(title);
+  const remove=document.createElement('button');remove.textContent='Remover';remove.onclick=async()=>{const key=item.key;items.splice(index,1);if(!projects.some(p=>p.scenes.some(sc=>(sc.sceneSpec?.models||[]).some(m=>m.key===key))))await delModel(key);buildBackground();persist();renderModelControls();$('#modelStatus').textContent='Modelo removido desta cena'};head.append(remove);card.append(head);
   const grid=document.createElement('div');grid.className='toolbar';
-  [['Escala','scale',.1,10,.1],['X','x',-20,20,.1],['Y','y',-10,20,.1],['Z','z',-30,10,.1]].forEach(([label,key,min,max,step])=>{
+  [['Escala','scale',.1,10,.1],['X','x',-20,20,.1],['Y','y',-10,20,.1],['Z','z',-30,10,.1],['Rot. X°','rotateX',-180,180,1],['Rot. Y°','rotateY',-180,180,1],['Rot. Z°','rotateZ',-180,180,1]].forEach(([label,key,min,max,step])=>{
    const wrap=document.createElement('label');wrap.className='small';wrap.textContent=label+' ';
-   const input=document.createElement('input');input.type='number';input.min=min;input.max=max;input.step=step;input.value=Number(item[key]??(key==='scale'?1:key==='z'?-7:0));input.style.width='76px';
-   input.onchange=()=>{const value=Number(input.value);if(!Number.isFinite(value))return;item[key]=Math.max(min,Math.min(max,value));input.value=item[key];buildBackground();persist()};
+   const input=document.createElement('input');input.type='number';input.min=min;input.max=max;input.step=step;input.value=key.startsWith('rotate')?Math.round((Number(item[key])||0)*180/Math.PI):Number(item[key]??(key==='scale'?1:key==='z'?-7:0));input.style.width='76px';
+   input.onchange=()=>{const value=Number(input.value);if(!Number.isFinite(value))return;const bounded=Math.max(min,Math.min(max,value));item[key]=key.startsWith('rotate')?bounded*Math.PI/180:bounded;input.value=bounded;buildBackground();persist()};
    wrap.append(input);grid.append(wrap);
   });
   card.append(grid);host.append(card);
@@ -174,9 +176,9 @@ $('#modelFile').onchange=async e=>{
  e.target.value='';
 };
 $('#clearModels').onclick=async()=>{
- const sc=activeScene(),items=sc.sceneSpec?.models||[];
- for(const item of items)await delModel(item.key);
+ const sc=activeScene(),items=sc.sceneSpec?.models||[],keys=[...new Set(items.map(item=>item.key).filter(Boolean))];
  if(sc.sceneSpec)sc.sceneSpec.models=[];
+ for(const key of keys){if(!projects.some(p=>p.scenes.some(other=>(other.sceneSpec?.models||[]).some(m=>m.key===key))))await delModel(key)}
  buildBackground();persist();$('#modelStatus').textContent='Modelos removidos desta cena';renderModelControls();status('Cena limpa');
 };
 $('#musicFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const key=crypto.randomUUID();try{await putMusic(key,file);if(current.musicKey)await delMusic(current.musicKey);current.musicKey=key;current.musicName=file.name;musicBlob=file;setAudio();persist();$('#musicName').textContent=file.name;status('Música guardada neste projeto')}catch(err){status('Não foi possível guardar a música no navegador')}};
@@ -224,9 +226,14 @@ async function loadSceneModels(sceneRef,group){
    const buffer=await blob.arrayBuffer();
    const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
    if(activeScene()!==sceneRef||bgGroup!==group)return;
-   const root=gltf.scene;root.position.set(Number(item.x)||0,Number(item.y)||0,Number(item.z)||-7);
-   root.scale.setScalar(Math.max(.01,Math.min(20,Number(item.scale)||1)));
+   const root=gltf.scene;
    root.rotation.set(Number(item.rotateX)||0,Number(item.rotateY)||0,Number(item.rotateZ)||0);
+   root.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   const largest=Math.max(size.x,size.y,size.z,0.001),fit=5/largest,userScale=Math.max(.01,Math.min(20,Number(item.scale)||1)),factor=fit*userScale;
+   root.scale.setScalar(factor);
+   root.position.set((Number(item.x)||0)-center.x*factor,(Number(item.y)||0)-bounds.min.y*factor,(Number(item.z)||-7)-center.z*factor);
+   root.updateMatrixWorld(true);
    root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
    group.add(root);
   }catch(err){console.warn('Falha ao carregar modelo 3D',err)}
