@@ -120,7 +120,13 @@
               "width": 1.5,
               "height": 1.5,
               "depth": 1.5,
-              "color": "#4c9c5b"
+              "color": "#4c9c5b",
+              "animation": {
+                "type": "float",
+                "amplitude": 0.35,
+                "speed": 1.1,
+                "axis": "y"
+              }
             },
             {
               "type": "cylinder",
@@ -204,7 +210,12 @@
               "width": 2.3,
               "height": 1,
               "depth": 1.2,
-              "color": "#ee8c8d"
+              "color": "#ee8c8d",
+              "animation": {
+                "type": "sway",
+                "amplitude": 0.08,
+                "speed": 0.7
+              }
             },
             {
               "type": "cylinder",
