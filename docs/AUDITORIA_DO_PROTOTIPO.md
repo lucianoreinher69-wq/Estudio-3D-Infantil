@@ -91,3 +91,11 @@ Pendências que continuam bloqueando a versão profissional:
 - O cálculo usa a duração individual de cada cena e aceita projetos com duração total superior a 60 minutos, exibindo horas quando necessário.
 - Os controles receberam alvos de toque maiores, foco visível para teclado/acessibilidade e ajustes de espaçamento para telas estreitas.
 - **Validação pendente:** as mudanças foram aplicadas ao código e registradas no GitHub, mas ainda não foram testadas em navegador Android real. A exportação continua sujeita aos limites de WebM/MediaRecorder do navegador.
+
+
+## Novos ambientes de cenário — 25/12/2026
+
+- Foram adicionadas duas opções selecionáveis: **Montanhas mágicas**, com cordilheira em camadas, picos nevados, pinheiros e iluminação visual de pôr do sol; e **Vila colorida**, com fachadas, telhados, portas, janelas e árvores.
+- O céu e o piso recebem paletas próprias para os novos ambientes.
+- A validação de backup foi ampliada para preservar os identificadores desses cenários ao importar projetos.
+- **Limite:** os ambientes continuam sendo construídos proceduralmente com geometrias simples; não são cenários cinematográficos com assets de alta qualidade. Ainda precisam de avaliação visual e de desempenho em Android real.
