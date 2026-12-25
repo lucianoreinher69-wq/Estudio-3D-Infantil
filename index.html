@@ -128,8 +128,11 @@ function renderModelControls(){
  items.forEach((item,index)=>{
   const card=document.createElement('div');card.className='panel';card.style.margin='0';card.style.padding='9px';
   const head=document.createElement('div');head.className='toolbar';head.style.justifyContent='space-between';
-  const title=document.createElement('div');title.className='small';title.textContent=(index+1)+'. '+(item.name||'Modelo 3D');head.append(title);
+  const title=document.createElement('div');title.className='small';title.textContent=(index+1)+'. Modelo 3D';head.append(title);
+  const duplicate=document.createElement('button');duplicate.textContent='Duplicar';duplicate.onclick=()=>{const copy={...item,key:item.key,name:(item.name||'Modelo 3D')+' (cópia)',x:Math.min(20,(Number(item.x)||0)+1.5)};items.splice(index+1,0,copy);persist();renderModelControls();buildBackground()};head.append(duplicate);
   const remove=document.createElement('button');remove.textContent='Remover';remove.onclick=async()=>{const key=item.key;items.splice(index,1);if(!projects.some(p=>p.scenes.some(sc=>(sc.sceneSpec?.models||[]).some(m=>m.key===key))))await delModel(key);buildBackground();persist();renderModelControls();$('#modelStatus').textContent='Modelo removido desta cena'};head.append(remove);card.append(head);
+  const nameWrap=document.createElement('label');nameWrap.className='small';nameWrap.textContent='Nome do modelo ';
+  const nameInput=document.createElement('input');nameInput.type='text';nameInput.maxLength=100;nameInput.value=item.name||'Modelo 3D';nameInput.style.width='100%';nameInput.onchange=()=>{item.name=nameInput.value.trim().slice(0,100)||'Modelo 3D';persist();renderModelControls()};nameWrap.append(nameInput);card.append(nameWrap);
   const grid=document.createElement('div');grid.className='toolbar';
   [['Escala','scale',.1,10,.1],['X','x',-20,20,.1],['Y','y',-10,20,.1],['Z','z',-30,10,.1],['Rot. X°','rotateX',-180,180,1],['Rot. Y°','rotateY',-180,180,1],['Rot. Z°','rotateZ',-180,180,1]].forEach(([label,key,min,max,step])=>{
    const wrap=document.createElement('label');wrap.className='small';wrap.textContent=label+' ';
@@ -137,6 +140,7 @@ function renderModelControls(){
    input.onchange=()=>{const value=Number(input.value);if(!Number.isFinite(value))return;const bounded=Math.max(min,Math.min(max,value));item[key]=key.startsWith('rotate')?bounded*Math.PI/180:bounded;input.value=bounded;buildBackground();persist()};
    wrap.append(input);grid.append(wrap);
   });
+  const reset=document.createElement('button');reset.textContent='Restaurar posição';reset.onclick=()=>{Object.assign(item,{scale:1,x:0,y:0,z:-7,rotateX:0,rotateY:0,rotateZ:0});buildBackground();persist();renderModelControls()};grid.append(reset);
   card.append(grid);host.append(card);
  });
 }
