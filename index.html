@@ -30,7 +30,7 @@
    <p class="small">Cada projeto pode ter várias cenas. Selecione uma cena para editar o elenco e o cenário dela.</p>
   </section>
   <section class="panel">
-   <div class="section-title">🧩 Modelos 3D próprios (GLB/GLTF)</div>\n   <div class="toolbar"><label class="filebtn">＋ Importar modelo 3D<input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label><button id="clearModels">Remover modelos da cena</button></div>\n   <p class="small" id="modelStatus">Importe arquivos .glb ou .gltf do aparelho. Os modelos ficam guardados neste navegador e associados à cena atual.</p>\n  </section>\n  <section class="panel">\n   <div class="section-title">🎵 Música e áudio</div>
+   <div class="section-title">🧩 Modelos 3D próprios (GLB)</div>\n   <div class="toolbar"><label class="filebtn">＋ Importar modelo 3D<input id="modelFile" type="file" accept=".glb,model/gltf-binary"></label><button id="clearModels">Remover modelos da cena</button></div>\n   <p class="small" id="modelStatus">Importe arquivos .glb do aparelho. Os modelos ficam guardados neste navegador e associados à cena atual.</p>\n  </section>\n  <section class="panel">\n   <div class="section-title">🎵 Música e áudio</div>
    <label class="filebtn">Escolher música do aparelho<input id="musicFile" type="file" accept="audio/*"></label>
    <span class="small" id="musicName">Nenhuma música selecionada</span><div class="small" id="beatStatus" aria-live="polite">Ritmo: aguardando música</div>
    <audio id="audio" class="audio" controls></audio>
@@ -133,7 +133,7 @@ $('#sceneTitle').oninput=()=>{activeScene().title=$('#sceneTitle').value;renderS
 $('#modelFile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  const ext=file.name.toLowerCase().split('.').pop();
- if(!['glb','gltf'].includes(ext)){status('Use um arquivo GLB ou GLTF');e.target.value='';return}
+ if(ext!=='glb'){status('Use um arquivo GLB');e.target.value='';return}
  if(file.size>80*1024*1024){status('Modelo muito grande: limite de 80 MB');e.target.value='';return}
  const key=crypto.randomUUID();
  try{
