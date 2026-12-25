@@ -117,3 +117,4 @@ Pendências que continuam bloqueando a versão profissional:
 - A distribuição de detalhes decorativos usa uma sequência pseudoaleatória derivada do texto do pedido, mantendo a mesma composição para a mesma descrição e facilitando a edição/reprodução.
 - A sintaxe do JavaScript principal foi validada após a atualização. Ainda não houve teste visual, de usabilidade ou de desempenho em navegador Android real.
 - **Limite mantido:** o criador é procedural e baseado em regras; não é um modelo generativo de IA nem cria modelos 3D orgânicos profissionais. A qualidade visual dos ambientes e dos personagens depende de uma etapa futura de assets 3D próprios e testes reais.
+- A busca por palavras-chave agora ignora diferenças entre letras acentuadas e não acentuadas, tornando mais tolerantes descrições digitadas rapidamente no celular.
