@@ -109,3 +109,11 @@ Pendências que continuam bloqueando a versão profissional:
 - A criação local não exige créditos, chave de API ou conexão com um serviço de IA.
 - **Distinção importante:** esta etapa ainda não usa um modelo generativo de IA. É um primeiro motor inteligente baseado em regras e geometrias procedurais; pedidos fora dos temas reconhecidos recebem uma composição genérica. Para interpretar qualquer pedido livre com maior criatividade e produzir cenários realmente únicos, será necessária uma integração futura com um modelo de IA e um serviço de geração/obtenção de assets, com avaliação de custos, privacidade e funcionamento online.
 - Foi feita validação sintática do JavaScript principal após a alteração. Isso não substitui o teste visual e funcional em navegador Android real.
+
+## Expansão do criador procedural de cenários — 25/12/2026
+
+- O interpretador passou a compor recursos de forma independente, permitindo combinar castelo, cidade, floresta, neve, vulcão, espaço, ponte, dragão, arco-íris e flores no mesmo pedido, em vez de selecionar somente um tema principal.
+- Foram acrescentados elementos específicos para cachoeiras/cascatas, cogumelos e chuva, além de sinônimos em português para ampliar o reconhecimento das descrições.
+- A distribuição de detalhes decorativos usa uma sequência pseudoaleatória derivada do texto do pedido, mantendo a mesma composição para a mesma descrição e facilitando a edição/reprodução.
+- A sintaxe do JavaScript principal foi validada após a atualização. Ainda não houve teste visual, de usabilidade ou de desempenho em navegador Android real.
+- **Limite mantido:** o criador é procedural e baseado em regras; não é um modelo generativo de IA nem cria modelos 3D orgânicos profissionais. A qualidade visual dos ambientes e dos personagens depende de uma etapa futura de assets 3D próprios e testes reais.
