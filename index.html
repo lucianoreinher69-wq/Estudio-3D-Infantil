@@ -148,37 +148,29 @@ function buildBackground(){
  // Camadas ao fundo dão profundidade sem esconder os personagens.
  if(type!=='space'){ball(-12,1.1,-10,10,2,.5,mat(type==='beach'?0x6bb8c5:0x4b9c62),bgGroup);ball(11,1.2,-10,11,2.2,.5,mat(type==='beach'?0x5aa9bf:0x3d8c59),bgGroup)}
  if(type==='ai'){
-  // Composição por camadas: combina vários elementos do pedido em vez de escolher um único tema.
-  const has=(...words)=>words.some(w=>prompt.includes(w));
-  const night=has('noite','lua','estrela','noturno'),sunset=has('pôr do sol','por do sol','entardecer','fim de tarde');
-  const water=has('mar','praia','oceano','cachoeira','rio','lago','água','agua'),waterfall=has('cachoeira','queda d’água','queda d'+'\''+'agua');
-  const snow=has('neve','gelado','inverno','gelo'),castle=has('castelo','princesa','dragão','medieval','reino');
-  const city=has('cidade','rua','prédios','predios','metrópole','metropole'),jungle=has('selva','floresta','jardim','bosque','árvores','arvores');
-  const space=has('espaço','planeta','astronauta','galáxia','galaxia','universo'),volcano=has('vulcão','vulcao','lava');
-  const bridge=has('ponte','passarela'),dragon=has('dragão','dragao'),flowers=has('flores','florido','jardim'),rainbow=has('arco-íris','arco iris');
+  // Cenário composto: cada recurso é independente para permitir misturar temas.
+  const has=(...terms)=>terms.some(term=>prompt.includes(term));
+  const night=has('noite','lua','estrelas'),water=has('mar','praia','oceano','rio','lago','cachoeira'),snow=has('neve','inverno','gelo'),castle=has('castelo','princesa','medieval','dragão','dragao'),city=has('cidade','rua','prédios','predios'),forest=has('floresta','selva','bosque','jardim'),space=has('espaço','planeta','galáxia','galaxia'),volcano=has('vulcão','vulcao','lava'),bridge=has('ponte'),dragon=has('dragão','dragao'),rainbow=has('arco-íris','arco iris'),flowers=has('flores','florido');
+  const seeded=(seed)=>{let n=seed>>>0;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296}};
+  const rand=seeded([...prompt].reduce((a,c)=>a+c.charCodeAt(0),23));
   const ground=space?0x292a59:snow?0xe9f3f5:volcano?0x51433e:water?0xe8d18c:0x78b96e;
   bgGroup.children[0].material=mat(ground);
-  const seeded=(n)=>{let x=(n+1)*2654435761;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}};
-  const rand=seeded([...prompt].reduce((a,c)=>a+c.charCodeAt(0),17));
-  if(space){for(let i=0;i<90;i++)ball((rand()-.5)*38,rand()*13+1,-8,.045,.045,.045,mat(0xffffff),bgGroup);ball(8,7,-7,2,2,.5,mat(0x9a78d1),bgGroup);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.8,.09,8,64),mat(0xffd36a));ring.position.set(8,7,-6.6);ring.rotation.x=1.15;bgGroup.add(ring)}
   if(water){box(42,.48,2.2,mat(0x36a8d0),0,.05,-5,bgGroup);for(let x=-18;x<20;x+=3)ball(x,.35,-4.7,1.4,.12,.35,mat(0x79d9e9),bgGroup)}
-  if(waterfall){box(3.2,5,.35,mat(0x42bde0),-11,3,-7,bgGroup);for(let y=.7;y<5;y+=.8)ball(-11+(rand()-.5)*.8,y,-6.7,.35,.5,.16,mat(0xa8efff),bgGroup);ball(-11,.45,-4.7,2.5,.35,1,mat(0x42bde0),bgGroup)}
-  if(castle){for(const x of [-7,-2,3,8]){box(2.4,5,.9,mat(0xe8d9c5),x,2.5,-7,bgGroup);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,2.5,4),mat(0x7654a5));roof.position.set(x,6.2,-7);bgGroup.add(roof);box(.12,1.5,.08,mat(0xffd36a),x,7.8,-7,bgGroup)}box(8,3,.8,mat(0xe8d9c5),0,2,-7,bgGroup);box(1.6,2.7,.2,mat(0x754a35),0,1.35,-6.5,bgGroup)}
-  if(city){for(let i=0;i<9;i++){const x=-18+i*4,h=3+(i*7%6);box(2.7,h,.9,mat([0xffc477,0x9ac8e8,0xf1a5a5,0xb4d79c][i%4]),x,h/2,-7,bgGroup);for(let y=1;y<h-.5;y+=1.1)for(const side of [-.65,.65])box(.35,.42,.08,mat(0xffedaa),x+side,y,-6.48,bgGroup)}}
+  if(castle){for(const x of [-7,-2,3,8]){box(2.4,5,.9,mat(0xe8d9c5),x,2.5,-7,bgGroup);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,2.5,4),mat(0x7654a5));roof.position.set(x,6.2,-7);bgGroup.add(roof)}box(8,3,.8,mat(0xe8d9c5),0,2,-7,bgGroup);box(1.6,2.7,.2,mat(0x754a35),0,1.35,-6.5,bgGroup)}
+  if(city){for(let i=0;i<9;i++){const x=-18+i*4,h=3+(i*7%6);box(2.7,h,.9,mat([0xffc477,0x9ac8e8,0xf1a5a5,0xb4d79c][i%4]),x,h/2,-7,bgGroup)}}
+  if(forest){for(let i=0;i<13;i++){const x=-18+i*3;box(.4,3.5,.4,wood,x,1.75,-6,bgGroup);ball(x,4.4,-6,1.7,2.1,1.5,mat(i%2?0x27804b:0x3b9d53),bgGroup)}}
+  if(snow){for(let i=0;i<7;i++){const x=-18+i*6,h=5+(i%3)*1.5,m=new THREE.Mesh(new THREE.ConeGeometry(4,h,5),mat(0x9eb7c7));m.position.set(x,h/2,-9);bgGroup.add(m)}}
   if(volcano){const mountain=new THREE.Mesh(new THREE.ConeGeometry(6,8,7),mat(0x55443e));mountain.position.set(0,3.8,-8);bgGroup.add(mountain);const lava=new THREE.Mesh(new THREE.ConeGeometry(1.5,1.2,7),mat(0xff6a28));lava.position.set(0,7.1,-7.8);bgGroup.add(lava)}
-  if(snow){for(let i=0;i<7;i++){const x=-18+i*6,h=5+(i%3)*1.5,m=new THREE.Mesh(new THREE.ConeGeometry(4,h,5),mat(0x9eb7c7));m.position.set(x,h/2,-9);bgGroup.add(m);const cap=new THREE.Mesh(new THREE.ConeGeometry(1.5,h*.3,5),mat(0xffffff));cap.position.set(x,h*.82,-8.8);bgGroup.add(cap)}}
-  if(jungle){for(let i=0;i<13;i++){const x=-18+i*3;box(.4,3.5,.4,wood,x,1.75,-6,bgGroup);ball(x,4.4,-6,1.7,2.1,1.5,mat(i%2?0x27804b:0x3b9d53),bgGroup);for(let j=0;j<3;j++)ball(x+(j-1)*.45,1+j*.5,-4,.24,.24,.24,mat([0xffd35c,0xf28cbd,0x75d9df][j]),bgGroup)}}
-  if(bridge){for(let x=-5;x<=5;x+=1){box(.85,.18,1.2,mat(0x9b6544),x,1.1-Math.abs(x)*.035,-3,bgGroup)}for(const x of [-5,5])box(.18,1.5,.18,wood,x,1.7,-3,bgGroup)}
-  if(dragon){const body=ball(7,4,-5,1.7,.65,.65,mat(0x48a96b),bgGroup);body.rotation.z=-.25;ball(8.4,4.7,-5,.65,.58,.58,mat(0x55bd79),bgGroup);for(const x of [6.5,8.8]){const wing=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.4,3),mat(0x318c61));wing.position.set(x,5.4,-5.2);wing.rotation.z=x<7?-.8:.8;bgGroup.add(wing)}for(const x of [8.1,8.55])ball(x,4.85,-4.48,.08,.08,.05,mat(0xffe66d),bgGroup)}
-  if(flowers||jungle){for(let i=0;i<22;i++){const x=-18+rand()*36,y=.55+rand()*.9;box(.06,.5,.06,mat(0x39884b),x,y,-2,bgGroup);ball(x,y+.28,-2,.2,.2,.2,mat([0xff78ae,0xffd34f,0xa58bff,0xffffff][i%4]),bgGroup)}}
+  if(space){for(let i=0;i<85;i++)ball((rand()-.5)*38,rand()*12+1,-8,.05,.05,.05,mat(0xffffff),bgGroup);ball(8,6,-7,2,2,.5,mat(0x9a78d1),bgGroup);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.8,.1,8,48),mat(0xffd36a));ring.position.set(8,6,-6.5);ring.rotation.x=1.1;bgGroup.add(ring)}
+  if(bridge){for(let x=-5;x<=5;x++)box(.85,.18,1.2,mat(0x9b6544),x,1.1-Math.abs(x)*.035,-3,bgGroup);for(const x of [-5,5])box(.18,1.5,.18,wood,x,1.7,-3,bgGroup)}
+  if(dragon){ball(7,4,-5,1.7,.65,.65,mat(0x48a96b),bgGroup);ball(8.4,4.7,-5,.65,.58,.58,mat(0x55bd79),bgGroup);for(const x of [6.5,8.8]){const wing=new THREE.Mesh(new THREE.ConeGeometry(1.25,2.4,3),mat(0x318c61));wing.position.set(x,5.4,-5.2);bgGroup.add(wing)}}
+  if(flowers||forest){for(let i=0;i<22;i++){const x=-18+rand()*36,y=.55+rand()*.9;box(.06,.5,.06,mat(0x39884b),x,y,-2,bgGroup);ball(x,y+.28,-2,.2,.2,.2,mat([0xff78ae,0xffd34f,0xa58bff,0xffffff][i%4]),bgGroup)}}
   if(rainbow){for(let r=0;r<4;r++){const arc=new THREE.Mesh(new THREE.TorusGeometry(4.2-r*.35,.16,8,48,Math.PI),mat([0xf05d68,0xffc34f,0x55bf83,0x6b91e8][r]));arc.position.set(0,3.5,-8);bgGroup.add(arc)}}
-  if(!space){const skyColor=night?0xf7f0c7:sunset?0xffb36e:0xffe09a;ball(13,8,-10,1.25,1.25,.2,mat(skyColor),bgGroup)}
-  if(night){for(let i=0;i<34;i++)ball((rand()-.5)*36,rand()*9+3,-9,.045,.045,.045,mat(0xffffff),bgGroup)}
-  // Colinas em camadas completam o horizonte sem invadir a área dos personagens.
+  if(!space){ball(13,8,-10,1.3,1.3,.2,mat(night?0xf7f0c7:has('pôr do sol','por do sol','entardecer')?0xffb36e:0xffe09a),bgGroup)}
+  if(night){for(let i=0;i<30;i++)ball((rand()-.5)*36,rand()*9+3,-9,.045,.045,.045,mat(0xffffff),bgGroup)}
   if(!city&&!space&&!volcano){for(let i=0;i<5;i++)ball(-18+i*9,.45,-11,6,2.2,.7,mat(i%2?0x5d9c68:0x70ad72),bgGroup)}
-  for(let i=0;i<8;i++){const x=-18+i*5;ball(x,.25,-1,.25,.22,.25,mat(0x8d765d),bgGroup)}
- }}
- if(type==='barn'){
+  for(let i=0;i<8;i++)ball(-18+i*5,.25,-1,.25,.22,.25,mat(0x8d765d),bgGroup)
+ }if(type==='barn'){
   box(12,6,.6,mat(0xc94d46),0,3.3,-7,bgGroup);
   const roof=new THREE.Mesh(new THREE.ConeGeometry(8,3,4),mat(0x9e3438));roof.position.set(0,7.6,-7);roof.rotation.y=Math.PI/4;roof.scale.set(1.15,1,.55);bgGroup.add(roof);
   box(3.1,3.8,.12,wood,0,1.95,-6.6,bgGroup);box(1.35,3.5,.08,mat(0x633d2d),0,1.85,-6.48,bgGroup);
