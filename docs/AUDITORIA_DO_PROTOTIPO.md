@@ -46,3 +46,24 @@ Esta auditoria registra limitações observáveis no primeiro index.html. O prot
 ## Regra de validação
 
 Nenhum item será marcado como concluído apenas porque existe um botão ou uma opção visual. Deve funcionar no fluxo completo e ser testado em Android. Não chamar o protótipo atual de profissional antes de resolver os bloqueios P0 e P1 e validar exportação.
+
+
+## Atualização de implementação — 25/12/2026
+
+Itens já implementados no protótipo (ainda aguardando validação visual em navegador Android):
+- Reprodução sequencial de cenas com duração individual e reinício do projeto completo.
+- Enquadramento automático do elenco e recálculo ao redimensionar o palco.
+- Presets de movimento por cena: dança, marcha, aceno, salto e balanço.
+- Animações específicas adicionais para asas do pato, tromba do elefante, tentáculos da lula, caudas e orelhas.
+- Legendas por cena desenhadas diretamente na prévia 3D, para aparecerem também na gravação.
+- Backup e restauração dos projetos com os arquivos de música associados.
+- Exportação WebM com verificação de arquivo vazio e encerramento das faixas de captura.
+
+Pendências que continuam bloqueando a versão profissional:
+- Substituir os animais geométricos provisórios por modelos 3D infantis consistentes, com rig e animações de qualidade.
+- Evoluir os cenários para ambientes artísticos completos, com objetos e composição de profundidade.
+- Sincronizar ações com batidas e trechos musicais, não apenas com o nível médio do áudio.
+- Criar transições visuais e controles de câmera/linha do tempo mais completos.
+- Validar funcionamento, aparência, desempenho, toque e exportação em navegador Android real.
+
+**Estado:** protótipo em evolução; não declarar pronto nem profissional antes das validações acima.
