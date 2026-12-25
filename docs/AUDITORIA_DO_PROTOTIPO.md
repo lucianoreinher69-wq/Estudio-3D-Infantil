@@ -62,8 +62,16 @@ Itens já implementados no protótipo (ainda aguardando validação visual em na
 Pendências que continuam bloqueando a versão profissional:
 - Substituir os animais geométricos provisórios por modelos 3D infantis consistentes, com rig e animações de qualidade.
 - Evoluir os cenários para ambientes artísticos completos, com objetos e composição de profundidade.
-- Sincronizar ações com batidas e trechos musicais, não apenas com o nível médio do áudio.
+- Aprimorar a análise musical: já há detecção simples de transientes graves, pulso de batida para movimentos de dança e estimativa visual aproximada de BPM; ainda faltam análise de compassos, onsets robustos, segmentação de música e coreografias por trecho.
 - Criar transições visuais e controles de câmera/linha do tempo mais completos.
 - Validar funcionamento, aparência, desempenho, toque e exportação em navegador Android real.
 
 **Estado:** protótipo em evolução; não declarar pronto nem profissional antes das validações acima.
+
+
+## Atualização de sincronização musical — 25/12/2026
+
+- O analisador de áudio passou a usar FFT de 512 pontos e observa a faixa grave para detectar ataques de batida com limiar adaptativo e intervalo mínimo entre eventos.
+- A detecção gera um pulso curto que reforça os movimentos do preset de dança; o restante do movimento continua suave e procedural.
+- A interface mostra uma estimativa aproximada de BPM após detectar intervalos consistentes e reinicia a análise quando a música do projeto muda.
+- **Limite conhecido:** é uma estimativa simples em tempo real, sujeita a falsos positivos/negativos conforme a mixagem. Não substitui análise musical offline nem sincronização semântica/coreografia por letra.
