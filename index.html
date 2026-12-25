@@ -11,7 +11,7 @@
 <header><div><h1>🎬 Estúdio 3D Infantil</h1><div class="sub">Um estúdio para criar muitos vídeos, músicas e histórias</div></div><span>🐵✨</span></header>
 <main>
 <div class="panel">
- <div class="toolbar"><button class="primary" id="newProject">＋ Novo projeto</button><button id="saveProject">💾 Salvar projeto</button><button id="duplicateProject">Duplicar</button><button id="backupProjects">Baixar backup</button><button id="importProjects">Importar criação / backup</button><input id="backupFile" type="file" accept="application/json,.json" style="display:none"><button class="danger" id="deleteProject">Excluir</button><span class="status" id="status">Projeto pronto</span></div>
+ <div class="toolbar"><button class="primary" id="newProject">＋ Novo projeto</button><button id="saveProject">💾 Salvar projeto</button><button id="duplicateProject">Duplicar</button><button id="backupProjects">Baixar backup</button><button id="importProjects">Importar criação / backup</button><button id="creationTemplate">Baixar modelo IA</button><input id="backupFile" type="file" accept="application/json,.json" style="display:none"><button class="danger" id="deleteProject">Excluir</button><span class="status" id="status">Projeto pronto</span></div>
  <div class="field"><label>Projeto atual</label><input id="projectName" type="text" value="Meu primeiro desenho musical" maxlength="70"></div>
  <div id="projectList" class="project-list"></div>
 </div>
@@ -73,6 +73,14 @@ async function putMusic(key,blob){const d=await db;return new Promise((res,rej)=
 async function getMusic(key){if(!key)return null;const d=await db;return new Promise((res,rej)=>{const q=d.transaction('music').objectStore('music').get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}
 async function delMusic(key){if(!key)return;const d=await db;d.transaction('music','readwrite').objectStore('music').delete(key)}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
+function downloadCreationTemplate(){
+ const template={format:'estudio3d-creation',version:1,name:'Nova aventura musical',project:{name:'Nova aventura musical',scenes:[
+  {title:'Abertura',duration:12,background:'ai',description:'Descreva o cenário completo, cores, horário e elementos ao fundo.',cast:['Macaquinho','Patinho'],motion:'wave',caption:'Vamos começar!'},
+  {title:'Dança dos animais',duration:24,background:'forest',description:'Floresta colorida com clareira ampla para os personagens dançarem.',cast:['Macaquinho','Patinho','Elefantinho'],motion:'dance',caption:'Todo mundo vai dançar!'},
+  {title:'Final feliz',duration:12,background:'village',description:'Vila alegre com céu de fim de tarde e decoração festiva.',cast:['Macaquinho','Patinho','Elefantinho'],motion:'wave',caption:'Até a próxima aventura!'}
+ ]}};
+ const blob=new Blob([JSON.stringify(template,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='modelo-criacao-chatgpt-estudio-3d.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Modelo de criação baixado');
+}
 async function exportBackup(){try{const music={};for(const p of projects){if(p.musicKey&&!music[p.musicKey]){const blob=await getMusic(p.musicKey);if(blob)music[p.musicKey]=await blobToDataURL(blob)}}const payload={format:'estudio3d-backup',version:1,createdAt:new Date().toISOString(),projects,music};const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-estudio-3d-infantil.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Backup dos projetos e músicas baixado')}catch(e){status('Não foi possível criar o backup')}}
 async function importBackup(file){try{
  const payload=JSON.parse(await file.text());
@@ -107,7 +115,7 @@ function syncEditor(){$('#projectName').value=current.name;$('#duration').value=
 function selectScene(i){running=false;$('#audio').pause();sceneIndex=Math.max(0,Math.min(i,current.scenes.length-1));elapsed=0;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#scenePrompt').value=activeScene().aiPrompt||'';$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';renderScenes();renderCast();buildBackground();buildActors();updateClock()}
 async function loadProject(id){current=projects.find(p=>p.id===id);sceneIndex=0;elapsed=0;musicBlob=await getMusic(current.musicKey);setAudio();syncEditor();buildBackground();buildActors();updateClock();status('Projeto aberto')}
 function setAudio(){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=musicBlob?URL.createObjectURL(musicBlob):null;$('#audio').src=musicUrl||'';beatPulse=0;bassBaseline=0;lastBeatAt=0;beatInterval=0;lastBeatGap=0;$('#beatStatus').textContent=musicUrl?'Ritmo: pronto para analisar':'Ritmo: aguardando música'}
-$('#backupProjects').onclick=exportBackup;$('#importProjects').onclick=()=>$('#backupFile').click();$('#backupFile').onchange=async e=>{const file=e.target.files[0];if(file)await importBackup(file);e.target.value=''};
+$('#creationTemplate').onclick=downloadCreationTemplate;$('#backupProjects').onclick=exportBackup;$('#importProjects').onclick=()=>$('#backupFile').click();$('#backupFile').onchange=async e=>{const file=e.target.files[0];if(file)await importBackup(file);e.target.value=''};
 $('#newProject').onclick=()=>{const p=defaultProject();p.name='Novo projeto '+(projects.length+1);projects.push(p);current=p;sceneIndex=0;musicBlob=null;setAudio();syncEditor();buildBackground();buildActors();persist();updateClock();status('Novo projeto criado')};
 $('#saveProject').onclick=()=>{current.name=$('#projectName').value.trim()||'Projeto sem nome';activeScene().duration=Math.max(2,Math.min(180,Number($('#duration').value)||30));activeScene().title=$('#sceneTitle').value.trim()||'Cena '+(sceneIndex+1);activeScene().background=$('#background').value;persist();syncEditor();status('Projeto salvo neste aparelho')};
 $('#projectName').oninput=()=>{current.name=$('#projectName').value;renderProjects();schedulePersist()};$('#projectName').onchange=()=>{current.name=$('#projectName').value.trim()||'Projeto sem nome';persist();renderProjects()};
