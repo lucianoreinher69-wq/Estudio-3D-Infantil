@@ -229,7 +229,7 @@ function makeAnimal(spec,i){
  g.userData.baseX=(i-7)*1.65;g.position.set(g.userData.baseX,0,(i%2)*.3);g.scale.setScalar(.75);return g;
 }
 function clearActors(){actors.forEach(a=>scene.remove(a));actors=[]}
-function frameActors(){const count=actors.length;if(!count)return;const span=Math.max(0,...actors.map(a=>Math.abs(a.position.x))) * 2;const width=Math.max(8,span+4.8);const height=width/(camera.aspect||16/9);const distance=Math.max(23,height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))+7);camera.position.set(0,Math.max(7,2.5+distance*.22),distance);camera.lookAt(0,2.35,0)}
+function frameActors(){const count=actors.length;if(!count)return;const span=Math.max(0,...actors.map(a=>Math.abs(a.position.x))) * 2;const width=Math.max(8,span+4.8);const height=width/(camera.aspect||16/9);const distance=Math.max(23,height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))+7);camera.position.set(0,Math.max(7,2.5+distance*.22),distance);camera.lookAt(0,2.35,0);if(captionSprite)buildCaption()}
 function buildActors(){clearActors();specs.forEach((s,i)=>{if(activeScene().cast[i]){const a=makeAnimal(s,i);scene.add(a);actors.push(a)}});const count=actors.length;if(count){const span=Math.min(25,Math.max(0,(count-1)*1.65));const step=count>1?span/(count-1):0;actors.forEach((a,i)=>{a.position.x=-span/2+i*step;a.position.z=(i%2)*.3});frameActors()}}
 buildBackground();buildActors();
 function updateClock(){const d=activeScene().duration||current.duration||30,sec=Math.min(elapsed,d);$('#clock').textContent='00:'+String(Math.floor(sec)).padStart(2,'0')+' / 00:'+String(d).padStart(2,'0');$('#progress').style.width=(sec/d*100)+'%'}
