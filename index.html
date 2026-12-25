@@ -30,7 +30,7 @@
    <p class="small">Cada projeto pode ter várias cenas. Selecione uma cena para editar o elenco e o cenário dela.</p>
   </section>
   <section class="panel">
-   <div class="section-title">🎵 Música e áudio</div>
+   <div class="section-title">🧩 Modelos 3D próprios (GLB/GLTF)</div>\n   <div class="toolbar"><label class="filebtn">＋ Importar modelo 3D<input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label><button id="clearModels">Remover modelos da cena</button></div>\n   <p class="small" id="modelStatus">Importe arquivos .glb ou .gltf do aparelho. Os modelos ficam guardados neste navegador e associados à cena atual.</p>\n  </section>\n  <section class="panel">\n   <div class="section-title">🎵 Música e áudio</div>
    <label class="filebtn">Escolher música do aparelho<input id="musicFile" type="file" accept="audio/*"></label>
    <span class="small" id="musicName">Nenhuma música selecionada</span><div class="small" id="beatStatus" aria-live="polite">Ritmo: aguardando música</div>
    <audio id="audio" class="audio" controls></audio>
@@ -60,6 +60,7 @@
 </main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const $=s=>document.querySelector(s), status=t=>$('#status').textContent=t;
 const specs=[['Macaquinho','🐵',0x9a633e,0xffd09a,'monkey'],['Patinho','🐤',0xffd83d,0xffa52d,'duck'],['Gatinho','🐱',0xf0a45c,0xffdfbd,'cat'],['Ratinho','🐭',0x9c9da8,0xf1b7c2,'mouse'],['Galo','🐓',0xffffff,0xc94738,'rooster'],['Cobra','🐍',0x4aa85a,0xb9e66a,'snake'],['Cabritinho','🐐',0xe9e0d0,0xb9a98e,'goat'],['Mula','🐴',0x806047,0x34251e,'mule'],['Lula','🦑',0xc477c9,0xffb1d9,'squid'],['Cachorrinho','🐶',0xc58a50,0xf1d2a4,'dog'],['Vaquinha','🐮',0xf5f1e8,0x28252a,'cow'],['Cavalinho','🐎',0x9a6848,0x523322,'horse'],['Porquinho','🐷',0xf29aaf,0xffc2c9,'pig'],['Coelhinho','🐰',0xf4eee5,0xe6a9b7,'rabbit'],['Elefantinho','🐘',0x8b9eae,0xb6c6d2,'elephant']];
 const defaultScene=(duration=30)=>({title:'Nova cena',background:'barn',duration,motion:'dance',aiPrompt:'',sceneSpec:null,cast:specs.map((_,i)=>i<5)});
@@ -68,8 +69,8 @@ let projects=[],current=null,sceneIndex=0,running=false,elapsed=0,last=0,recorde
 let audioCtx=null,audioSource=null,analyser=null,audioData=null,audioLevel=0,beatPulse=0,bassBaseline=0,lastBeatAt=0,beatInterval=0,lastBeatGap=0,lastBeatUiAt=0;
 function startAudioAnalysis(){try{if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC();audioSource=audioCtx.createMediaElementSource($('#audio'));analyser=audioCtx.createAnalyser();analyser.fftSize=512;audioData=new Uint8Array(analyser.frequencyBinCount);audioSource.connect(analyser);analyser.connect(audioCtx.destination)}audioCtx.resume().catch(()=>{})}catch(e){analyser=null;status('Áudio normal ativo; sincronização automática indisponível neste navegador')}}
 try{projects=JSON.parse(localStorage.getItem('estudio3d-projects')||'[]')}catch{projects=[]}if(!projects.length){current=defaultProject();projects=[current]}else current=projects[0];
-const db=new Promise((resolve,reject)=>{const q=indexedDB.open('Estudio3DInfantil',1);q.onupgradeneeded=()=>q.result.createObjectStore('music');q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
-async function putMusic(key,blob){const d=await db;return new Promise((res,rej)=>{const tx=d.transaction('music','readwrite');tx.objectStore('music').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+const db=new Promise((resolve,reject)=>{const q=indexedDB.open('Estudio3DInfantil',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('music'))d.createObjectStore('music');if(!d.objectStoreNames.contains('models'))d.createObjectStore('models')};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+async function putModel(key,blob){const d=await db;return new Promise((res,rej)=>{const tx=d.transaction('models','readwrite');tx.objectStore('models').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)}}\nasync function getModel(key){if(!key)return null;const d=await db;return new Promise((res,rej)=>{const q=d.transaction('models').objectStore('models').get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}\nasync function delModel(key){if(!key)return;const d=await db;d.transaction('models','readwrite').objectStore('models').delete(key)}\nasync function putMusic(key,blob){const d=await db;return new Promise((res,rej)=>{const tx=d.transaction('music','readwrite');tx.objectStore('music').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function getMusic(key){if(!key)return null;const d=await db;return new Promise((res,rej)=>{const q=d.transaction('music').objectStore('music').get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}
 async function delMusic(key){if(!key)return;const d=await db;d.transaction('music','readwrite').objectStore('music').delete(key)}
 function blobToDataURL(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
@@ -129,6 +130,29 @@ $('#background').onchange=()=>{activeScene().background=$('#background').value;b
 $('#scenePrompt').value=activeScene().aiPrompt||'';
 $('#generateScene').onclick=()=>{const raw=$('#scenePrompt').value.trim();if(!raw){$('#sceneAiStatus').textContent='Escreva como deve ser o cenário antes de criar.';return}const p=raw.toLocaleLowerCase('pt-BR');activeScene().aiPrompt=raw;activeScene().sceneSpec=null;activeScene().background='ai';$('#background').value='ai';activeScene().title=raw.length>42?raw.slice(0,39)+'…':raw;$('#sceneTitle').value=activeScene().title;const castWords=specs.filter(sp=>p.includes(sp[0].toLocaleLowerCase('pt-BR'))||p.includes(sp[1])).map(sp=>specs.indexOf(sp));if(castWords.length){activeScene().cast=specs.map((_,i)=>castWords.includes(i))}if(p.includes('pular')||p.includes('salto'))activeScene().motion='bounce';else if(p.includes('marchar')||p.includes('caminhar'))activeScene().motion='march';else if(p.includes('acenar')||p.includes('cumpriment'))activeScene().motion='wave';else if(p.includes('danç')||p.includes('danc'))activeScene().motion='dance';$('#motion').value=activeScene().motion;renderCast();buildBackground();buildActors();renderScenes();persist();$('#sceneAiStatus').textContent='Cenário montado a partir da descrição. Você pode continuar editando os personagens e a cena.';status('Cenário criado a partir da sua descrição')};
 $('#sceneTitle').oninput=()=>{activeScene().title=$('#sceneTitle').value;renderScenes();schedulePersist()};$('#captionText').oninput=()=>{activeScene().caption=$('#captionText').value;buildCaption();schedulePersist()};$('#captionText').onchange=()=>{activeScene().caption=$('#captionText').value;buildCaption();persist()};$('#motion').onchange=()=>{activeScene().motion=$('#motion').value;persist();status('Movimento da cena atualizado')};$('#sceneTitle').onchange=()=>{activeScene().title=$('#sceneTitle').value.trim()||'Cena '+(sceneIndex+1);renderScenes();persist()};
+$('#modelFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const ext=file.name.toLowerCase().split('.').pop();
+ if(!['glb','gltf'].includes(ext)){status('Use um arquivo GLB ou GLTF');e.target.value='';return}
+ if(file.size>80*1024*1024){status('Modelo muito grande: limite de 80 MB');e.target.value='';return}
+ const key=crypto.randomUUID();
+ try{
+  await putModel(key,file);
+  const sc=activeScene();sc.sceneSpec=sc.sceneSpec&&typeof sc.sceneSpec==='object'?sc.sceneSpec:{objects:[]};
+  if(!Array.isArray(sc.sceneSpec.models))sc.sceneSpec.models=[];
+  sc.sceneSpec.models.push({key,name:file.name,scale:1,x:0,y:0,z:-7});
+  buildBackground();persist();
+  $('#modelStatus').textContent=sc.sceneSpec.models.length+' modelo(s) associado(s) à cena. Último: '+file.name;
+  status('Modelo 3D importado');
+ }catch(err){status('Não foi possível guardar o modelo neste aparelho')}
+ e.target.value='';
+};
+$('#clearModels').onclick=async()=>{
+ const sc=activeScene(),items=sc.sceneSpec?.models||[];
+ for(const item of items)await delModel(item.key);
+ if(sc.sceneSpec)sc.sceneSpec.models=[];
+ buildBackground();persist();$('#modelStatus').textContent='Modelos removidos desta cena';status('Cena limpa');
+};
 $('#musicFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const key=crypto.randomUUID();try{await putMusic(key,file);if(current.musicKey)await delMusic(current.musicKey);current.musicKey=key;current.musicName=file.name;musicBlob=file;setAudio();persist();$('#musicName').textContent=file.name;status('Música guardada neste projeto')}catch(err){status('Não foi possível guardar a música no navegador')}};
 const stage=$('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed5f5);
 const camera=new THREE.PerspectiveCamera(40,16/9,.1,140);camera.position.set(0,8,28);camera.lookAt(0,2.5,0);scene.add(camera);
@@ -163,6 +187,23 @@ function renderSceneSpec(spec){
   mesh.position.set(x,y,z);mesh.rotation.set(Number(o.rotateX)||0,Number(o.rotateY)||0,Number(o.rotateZ)||0);mesh.castShadow=true;mesh.receiveShadow=true;
   if(o.animation){const cfg=typeof o.animation==='string'?{type:o.animation}:o.animation;const kind=String(cfg.type||'').toLowerCase(),rawAmp=Number(cfg.amplitude),rawSpeed=Number(cfg.speed),rawPhase=Number(cfg.phase);if(['float','bob','sway','rotate','pulse','orbit','drift'].includes(kind)){mesh.userData.sceneAnimation={type:kind,amplitude:Math.max(0,Math.min(3,Number.isFinite(rawAmp)?rawAmp:.25)),speed:Math.max(0,Math.min(8,Number.isFinite(rawSpeed)?rawSpeed:1)),axis:['x','y','z'].includes(cfg.axis)?cfg.axis:'y',phase:(Number.isFinite(rawPhase)?rawPhase:0)+bgGroup.children.length*.73};mesh.userData.basePosition=mesh.position.clone();mesh.userData.baseRotation=mesh.rotation.clone();mesh.userData.baseScale=mesh.scale.clone()}}
   bgGroup.add(mesh);
+ }
+}
+async function loadSceneModels(sceneRef,group){
+ const entries=Array.isArray(sceneRef.sceneSpec?.models)?sceneRef.sceneSpec.models:[];
+ const loader=new GLTFLoader();
+ for(const item of entries.slice(0,12)){
+  try{
+   const blob=await getModel(item.key);if(!blob)continue;
+   const buffer=await blob.arrayBuffer();
+   const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
+   if(activeScene()!==sceneRef||bgGroup!==group)return;
+   const root=gltf.scene;root.position.set(Number(item.x)||0,Number(item.y)||0,Number(item.z)||-7);
+   root.scale.setScalar(Math.max(.01,Math.min(20,Number(item.scale)||1)));
+   root.rotation.set(Number(item.rotateX)||0,Number(item.rotateY)||0,Number(item.rotateZ)||0);
+   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   group.add(root);
+  }catch(err){console.warn('Falha ao carregar modelo 3D',err)}
  }
 }
 function buildBackground(){
@@ -249,7 +290,7 @@ function buildBackground(){
   for(let i=0;i<4;i++)ball(-9+i*.35,4+i*.25,-7.5,.16,.16,.1,mat(0x3b6caa),bgGroup);
  }
  if(type!=='space'){for(const [x,y] of [[-9,9],[8,10],[12,7]]){ball(x,y,-9,1.4,.5,.45,mat(0xffffff),bgGroup);ball(x+1,y+.2,-9,.9,.6,.5,mat(0xffffff),bgGroup)}}
- renderSceneSpec(activeScene().sceneSpec);
+ renderSceneSpec(activeScene().sceneSpec);\n loadSceneModels(activeScene(),bgGroup);
  buildCaption();
 }
 function makeAnimal(spec,i){
