@@ -52,7 +52,7 @@
    <div class="field"><label>🎈 Objetos e detalhes</label><textarea id="objectPrompt" rows="3" maxlength="1200" placeholder="Brinquedos, móveis, veículos, árvores, flores, instrumentos, decoração e detalhes que devem aparecer."></textarea></div>
    <div class="field"><label>🎨 Estilo visual e câmera</label><textarea id="stylePrompt" rows="2" maxlength="800" placeholder="Ex.: animação 3D infantil cinematográfica, materiais detalhados, luz suave, cores vibrantes, plano aberto e personagens inteiros."></textarea></div>
    <div class="field"><label>🎬 Direção da animação (ação da cena)</label><textarea id="actionPrompt" rows="3" maxlength="1200" placeholder="Ex.: o macaquinho entra pela esquerda, acena para a câmera, os patinhos giram e todos dançam juntos no refrão. Descreva início, meio e final da ação."></textarea></div>
-   <div class="field"><label>📷 Enquadramento da câmera</label><select id="shotType"><option value="wide">Plano aberto — cenário e corpo inteiro</option><option value="medium">Plano médio — personagens em destaque</option><option value="close">Plano próximo — expressões e detalhes</option><option value="low">Ângulo baixo — câmera heroica</option><option value="high">Ângulo alto — visão de cima</option></select></div>
+   <div class="field"><label>📷 Enquadramento da câmera</label><select id="shotType"><option value="wide">Enquadramento completo — ambiente e personagens inteiros</option></select><p class="small">O enquadramento automático mantém o cenário inteiro visível, com margem de segurança. Não aplica zoom de aproximação nem corta as bordas.</p></div>
    <button class="primary" id="generateScene" style="width:100%;margin-top:7px">✨ Montar cena com estas descrições</button><p class="small" id="sceneAiStatus" aria-live="polite">Modo local gratuito: interpreta descrições e monta elementos procedurais. Modelos 3D profissionais precisam ser adicionados à biblioteca GLB.</p><div class="section-title">🌄 Cenário da cena</div>
    <select id="background"><option value="barn">Celeiro e fazenda</option><option value="forest">Floresta encantada</option><option value="beach">Praia colorida</option><option value="school">Escola divertida</option><option value="space">Espaço sideral</option><option value="mountains">Montanhas mágicas</option><option value="village">Vila colorida</option><option value="ai">Cenário criado pela descrição</option></select>
    <div class="field"><label>Título da cena</label><input id="sceneTitle" type="text" maxlength="60" placeholder="Ex.: A dança dos animais"></div>
@@ -440,7 +440,23 @@ function makeAnimal(spec,i){
  g.userData.baseX=(i-7)*1.65;g.position.set(g.userData.baseX,0,(i%2)*.3);g.scale.setScalar(.75);return g;
 }
 function clearActors(){actors.forEach(a=>scene.remove(a));actors=[]}
-function frameActors(){const count=actors.length;if(!count)return;const shot=activeScene().shotType||'wide';const span=Math.max(0,...actors.map(a=>Math.abs(a.position.x)))*2;const width=Math.max(8,span+4.8);const height=width/(camera.aspect||16/9);let distance=Math.max(23,height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))+7);if(shot==='medium')distance*=.78;else if(shot==='close')distance*=.58;else if(shot==='low')distance*=.92;else if(shot==='high')distance*=1.08;const targetY=shot==='high'?1.65:shot==='close'?2.8:2.35;camera.position.set(shot==='low'?0:0,Math.max(5,2.5+distance*(shot==='high'?.42:.22)),distance);if(shot==='low')camera.position.y=4.2;camera.lookAt(0,targetY,0);if(captionSprite)buildCaption()}
+function frameActors(){
+ // Enquadramento de segurança: inclui cenário, elenco e modelos, sem zoom de aproximação.
+ const bounds=new THREE.Box3();let hasBounds=false;
+ const addBounds=obj=>{if(!obj)return;obj.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(obj);if(!b.isEmpty()){if(!hasBounds){bounds.copy(b);hasBounds=true}else bounds.union(b)}};
+ addBounds(bgGroup);actors.forEach(addBounds);
+ if(!hasBounds){camera.position.set(0,12,38);camera.lookAt(0,2,0);return}
+ const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
+ const aspect=Math.max(.2,camera.aspect||16/9),vFov=THREE.MathUtils.degToRad(camera.fov),hFov=2*Math.atan(Math.tan(vFov/2)*aspect),safe=1.24;
+ const horizontalDistance=(size.x/2)/Math.max(.05,Math.tan(hFov/2))*safe;
+ const verticalDistance=(size.y/2)/Math.max(.05,Math.tan(vFov/2))*safe;
+ const depthDistance=size.z*.65;
+ const distance=Math.max(25,horizontalDistance,verticalDistance,depthDistance)+4;
+ camera.near=.1;camera.far=Math.max(500,distance*8);camera.updateProjectionMatrix();
+ camera.position.set(center.x,center.y+distance*.12,center.z+distance);
+ camera.lookAt(center.x,center.y,center.z);
+ if(captionSprite)buildCaption();
+}
 function buildActors(){clearActors();specs.forEach((s,i)=>{if(activeScene().cast[i]){const a=makeAnimal(s,i);scene.add(a);actors.push(a)}});const count=actors.length;if(count){const span=Math.min(25,Math.max(0,(count-1)*1.65));const step=count>1?span/(count-1):0;actors.forEach((a,i)=>{a.position.x=-span/2+i*step;a.position.z=(i%2)*.3});frameActors()}}
 buildBackground();buildActors();
 function formatTime(value){const n=Math.max(0,Math.floor(value||0)),h=Math.floor(n/3600),m=Math.floor(n%3600/60),sec=n%60;return h?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')}
