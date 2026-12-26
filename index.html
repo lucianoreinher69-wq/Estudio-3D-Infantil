@@ -6,12 +6,12 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111c30;color:#f6f8ff;font:14px system-ui,-apple-system,sans-serif}header{position:sticky;top:0;z-index:5;background:#1e304b;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #39516f}h1{font-size:18px;margin:0}.sub{font-size:11px;color:#b9cee6}main{max-width:1200px;margin:auto;padding:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}.panel{background:#1e304b;border:1px solid #344b69;border-radius:14px;padding:12px;margin-bottom:12px;min-width:0}.stage{position:relative;aspect-ratio:16/9;min-height:220px;overflow:hidden;border-radius:12px;background:#8ed5f5}.stage canvas{width:100%;height:100%;display:block}.hint{position:absolute;left:9px;bottom:8px;background:#14243ccc;padding:5px 8px;border-radius:8px;font-size:11px;pointer-events:none}.toolbar,.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}button,select,input[type=text],input[type=number]{border:1px solid #526b89;border-radius:9px;padding:9px 11px;background:#304966;color:#fff;font:inherit}button{cursor:pointer;font-weight:650}button.primary{background:#ffca58;color:#33250a;border-color:#ffca58}button.danger{background:#713b4c;border-color:#965469}button.active{background:#ffca58;color:#33250a}.small{font-size:11px;color:#b9cee6;line-height:1.45}.status{color:#bde6c7;font-size:11px;margin-left:auto}.project-list,.scene-list,.asset-list{display:grid;gap:7px;margin-top:9px}.project-item,.scene-item{display:flex;align-items:center;gap:6px;padding:8px;background:#293f5d;border-radius:9px}.project-item button:first-child,.scene-item button:first-child{flex:1;text-align:left}.scene-list{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.scene-item{display:block;min-width:0}.scene-item .scene-select{width:100%;margin-top:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scene-meta{display:flex;justify-content:space-between;gap:6px;margin:5px 1px 4px;font-size:10px;color:#c4d6eb}.scene-track{height:6px;background:#142238;border-radius:8px;overflow:hidden}.scene-track span{display:block;height:100%;background:#83c8ff;border-radius:8px}.scene-item.selected{outline:1px solid #ffca58;background:#344f70}.scene-item.selected .scene-track span{background:#ffca58}.scene-tools{display:flex;gap:5px;margin-top:6px}.scene-tools button{flex:1;width:auto;margin:0;padding:5px 8px;font-size:11px}.animals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.animal{padding:8px 6px;text-align:left;font-size:12px}.animal.off{opacity:.42}.section-title{font-weight:750;margin-bottom:8px}.field{display:grid;gap:5px;margin:8px 0}.field label{font-size:11px;color:#c4d6eb}input[type=text],select{width:100%}input[type=file]{display:none}.filebtn{display:inline-block;padding:9px 11px;background:#304966;border:1px solid #526b89;border-radius:9px;cursor:pointer}.timeline{height:8px;border-radius:9px;background:#101a2b;overflow:hidden;margin:10px 0}.timeline span{display:block;height:100%;width:0;background:#ffca58}.audio{width:100%;height:34px;margin-top:8px}button,.filebtn{touch-action:manipulation;min-height:40px}button:focus-visible,input:focus-visible,select:focus-visible,.filebtn:focus-within{outline:2px solid #ffca58;outline-offset:2px}hr{border:0;border-top:1px solid #39516f;margin:12px 0}@media(max-width:800px){main{padding:8px}.layout{grid-template-columns:1fr;gap:8px}header{position:static;padding:10px 12px}.panel{padding:10px;margin-bottom:8px}.stage{min-height:210px;aspect-ratio:4/3}.animals{grid-template-columns:repeat(3,minmax(0,1fr))}.toolbar button,.scene-tools button,.animal,.filebtn{min-height:44px}.status{width:100%;margin-left:0}}@media(max-width:380px){.animals{grid-template-columns:repeat(2,minmax(0,1fr))}.scene-list{grid-template-columns:1fr}.toolbar{gap:5px}.toolbar button{padding:8px}}
  
-/* Interface principal minimalista: palco + uma única barra de criação */
-body{background:#101114;color:#f5f5f5;font-family:Inter,system-ui,-apple-system,sans-serif}
-header{height:54px;padding:0 18px;background:#151619;border:0;position:relative}
-header h1{font-size:16px;font-weight:650;letter-spacing:.1px}
+/* Interface do estúdio: quatro modos simples, inspirados no fluxo de criação */
+body{background:#101114;color:#f5f5f7;font-family:Inter,system-ui,-apple-system,sans-serif}
+header{height:52px;padding:0 18px;background:#151619;border:0;position:relative}
+header h1{font-size:16px;font-weight:650}
 header .sub,header>span{display:none}
-main{max-width:none;height:calc(100dvh - 54px);padding:0;overflow:hidden}
+main{max-width:none;height:calc(100dvh - 52px);padding:0;overflow:hidden}
 main>.panel{display:none!important}
 .layout{display:block;height:100%;position:relative}
 .layout>div:first-child{height:100%;display:block}
@@ -19,29 +19,41 @@ main>.panel{display:none!important}
 .layout>div:first-child>section.panel:first-child{display:block!important;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#101114}
 .layout>div:first-child>section.panel:first-child>.toolbar,
 .layout>div:first-child>section.panel:first-child>.timeline,
-.layout>div:first-child>section.panel:first-child>.toolbar~.toolbar{display:none!important}
+.layout>div:first-child>section.panel:first-child>div.toolbar~.toolbar{display:none!important}
 #stage{height:100%;width:100%;min-height:0;aspect-ratio:auto;border-radius:0;background:#a9dff1;overflow:hidden}
 #stage .hint{display:none}
-aside{position:fixed;z-index:8;left:50%;bottom:18px;transform:translateX(-50%);width:min(780px,calc(100% - 28px));max-width:780px}
-.creator-panel{margin:0;padding:10px;background:rgba(24,25,29,.94);border:1px solid #45464c;border-radius:18px;box-shadow:0 12px 45px #0008;backdrop-filter:blur(22px)}
-.creator-panel>.section-title:first-child{font-size:14px;margin:2px 5px 8px;font-weight:650}
-.creator-panel>p,.creator-panel>.small,.creator-panel>.section-title:not(:first-child),.creator-panel>select,.creator-panel>.field:not(:has(#creativePrompt)){display:none!important}
-.creator-panel>.field:has(#creativePrompt){display:block;margin:0}
-.creator-panel>.field:has(#creativePrompt)>label{display:none}
-#creativePrompt{display:block;width:100%;min-height:76px;max-height:180px;resize:vertical;border:0;outline:0;border-radius:12px;background:#292a30;color:#fff;padding:13px 14px;font:15px/1.5 system-ui,-apple-system,sans-serif;box-shadow:none}
-#creativePrompt::placeholder{color:#b9bbc2}
-#generateScene{display:block;width:100%;min-height:44px;margin:8px 0 0!important;border:0;border-radius:12px;background:#f1f1f2;color:#191a1d;font-size:14px;font-weight:700}
-#generateScene:active{transform:scale(.99)}
+aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);width:min(820px,calc(100% - 24px));max-width:820px}
+.creator-panel{margin:0;padding:12px;background:rgba(24,25,29,.96);border:1px solid #45464c;border-radius:20px;box-shadow:0 12px 45px #0009;backdrop-filter:blur(22px)}
+.creator-panel>.section-title:first-child{font-size:16px;margin:1px 4px 10px;font-weight:700}
+.creator-panel>.small,.creator-panel>p,.creator-panel>.section-title:not(:first-child),.creator-panel>select,.creator-panel>.field:not(:has(#creativePrompt)){display:none!important}
+.creation-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.creation-tabs button{min-height:40px;padding:8px 5px;border:1px solid #44464e;border-radius:11px;background:#292a30;color:#ddd;font-size:13px}
+.creation-tabs button.active{background:#f2f2f4;color:#17181b;border-color:#f2f2f4}
+.creation-pane{display:none}
+.creation-pane.active{display:block}
+.creation-pane .field{margin:0 0 8px}
+.creation-pane label{display:block;color:#c9cad0;font-size:12px;margin-bottom:6px}
+#creativePrompt,#lyricsPrompt{display:block;width:100%;min-height:82px;max-height:190px;resize:vertical;border:0;outline:0;border-radius:12px;background:#292a30;color:#fff;padding:13px 14px;font:14px/1.5 system-ui,-apple-system,sans-serif;box-shadow:none}
+#creativePrompt::placeholder,#lyricsPrompt::placeholder{color:#b9bbc2}
+.creation-action{display:block;width:100%;min-height:45px;margin:8px 0 0!important;border:0;border-radius:12px;background:#f1f1f2;color:#191a1d;font-size:14px;font-weight:750}
+.creation-action:active{transform:scale(.99)}
+.reference-drop{display:flex;align-items:center;justify-content:center;min-height:66px;padding:12px;border:1px dashed #686a73;border-radius:12px;background:#292a30;color:#ddd;text-align:center;font-size:13px;cursor:pointer}
+.reference-drop input{display:none}
+.reference-preview{display:none;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:10px;background:#17181b}
+#musicName{display:block;color:#c9cad0;font-size:12px;margin-top:6px}
+#audio{display:block;width:100%;height:36px;margin-top:8px}
+#musicStyle{width:100%;border:0;border-radius:10px;background:#292a30;color:#fff;padding:11px;font:14px system-ui}
+#sceneAiStatus{display:block!important;font-size:11px;color:#c2c3ca;line-height:1.4;margin:7px 2px 0}
 #status{display:none!important}
 @media(max-width:800px){
- header{height:48px;padding:0 14px}
- main{height:calc(100dvh - 48px)}
- aside{bottom:10px;width:calc(100% - 20px)}
+ header{height:46px;padding:0 13px}
+ main{height:calc(100dvh - 46px)}
+ aside{bottom:8px;width:calc(100% - 16px)}
  .creator-panel{padding:9px;border-radius:16px}
- #creativePrompt{min-height:68px;font-size:14px}
- #generateScene{min-height:46px}
+ #creativePrompt,#lyricsPrompt{min-height:70px;font-size:13px}
+ .creation-tabs{gap:5px}
+ .creation-tabs button{min-height:42px;font-size:12px}
 }
-
 </style>
 </head>
 <body>
@@ -72,27 +84,45 @@ aside{position:fixed;z-index:8;left:50%;bottom:18px;transform:translateX(-50%);w
    <p class="small" id="modelStatus">Importe arquivos .glb do aparelho. Os modelos ficam guardados neste navegador e associados à cena atual.</p>
    <div id="modelList" class="asset-list"></div>
   </section>
-  <section class="panel">
-   <div class="section-title">🎵 Música e áudio</div>
-   <label class="filebtn">Escolher música do aparelho<input id="musicFile" type="file" accept="audio/*"></label>
-   <span class="small" id="musicName">Nenhuma música selecionada</span><div class="small" id="beatStatus" aria-live="polite">Ritmo: aguardando música</div>
-   <audio id="audio" class="audio" controls></audio>
-   <p class="small">A música importada fica associada a este projeto neste navegador. Os projetos são salvos localmente neste aparelho.</p>
-  </section>
+
  </div>
  <aside>
    <section class="panel creator-panel">
-    <div class="section-title">O que vamos criar?</div>
-    
-    <div class="field"><label for="creativePrompt">Descreva sua ideia</label><textarea id="creativePrompt" rows="3" maxlength="8000" placeholder="Descreva o filme ou a cena que imaginou. Personagens, lugar, aparência, ações, movimentos, câmera, luz e detalhes — escreva tudo junto, do seu jeito."></textarea></div>
-    <div class="small">Não precisa separar nada em campos. A descrição inteira será usada como briefing da cena. Você pode escrever livremente e incluir quantos detalhes quiser.</div>
-    <button class="primary" id="generateScene" style="width:100%;margin-top:10px">Criar</button>
-    <p class="small" id="sceneAiStatus" aria-live="polite">Direção visual padrão: animação infantil 3D autoral, colorida, fofa, arredondada e detalhada. Câmera equilibrada, sem cortes de personagens, objetos ou cenário.</p>
-    <div class="section-title" style="margin-top:16px">🌄 Cenário da cena</div>
+    <div class="section-title">ESTÚDIO 3D INFANTIL · O que vamos criar hoje?</div>
+    <nav class="creation-tabs" aria-label="Tipo de criação">
+     <button type="button" class="active" data-creation-tab="description">Descrição</button>
+     <button type="button" data-creation-tab="image">Imagem</button>
+     <button type="button" data-creation-tab="video">Vídeo</button>
+     <button type="button" data-creation-tab="audio">Áudio</button>
+    </nav>
+    <div class="creation-pane active" data-creation-pane="description">
+     <div class="field"><textarea id="creativePrompt" rows="3" maxlength="8000" placeholder="Descreva livremente seu filme, personagens, ambiente, acontecimentos, movimentos, estilo visual e todos os detalhes..."></textarea></div>
+     <button class="creation-action" id="generateScene" type="button">Criar imagem ou animação</button>
+     <p class="small" id="sceneAiStatus" aria-live="polite">A descrição será interpretada para preparar a cena 3D.</p>
+    </div>
+    <div class="creation-pane" data-creation-pane="image">
+     <label class="reference-drop">＋ Buscar no aparelho ou adicionar imagem de referência<input id="imageReference" type="file" accept="image/*"></label>
+     <img id="imageReferencePreview" class="reference-preview" alt="Prévia da imagem de referência">
+     <p class="small">Use uma imagem para orientar a aparência de personagens, cenários e objetos. A referência fica disponível nesta sessão.</p>
+    </div>
+    <div class="creation-pane" data-creation-pane="video">
+     <label class="reference-drop">＋ Adicionar vídeo de referência<input id="videoReference" type="file" accept="video/*"></label>
+     <video id="videoReferencePreview" class="reference-preview" controls playsinline></video>
+     <p class="small">Adicione um vídeo como referência de movimento ou estilo. A análise automática do vídeo ainda será implementada.</p>
+    </div>
+    <div class="creation-pane" data-creation-pane="audio">
+     <div class="field"><label for="lyricsPrompt">Letra da música</label><textarea id="lyricsPrompt" rows="4" maxlength="12000" placeholder="Escreva ou cole a letra completa: versos, refrão e ponte..."></textarea></div>
+     <div class="field"><label for="musicStyle">Estilo musical e voz</label><input id="musicStyle" type="text" placeholder="Ex.: música infantil alegre, pop, voz suave, ukulele e bateria"></div>
+     <button class="creation-action" id="generateMusic" type="button">Gerar música completa</button>
+     <p class="small" id="musicGenerationStatus" aria-live="polite">A letra e o estilo podem ser salvos no projeto. A geração de áudio com voz ainda precisa de um modelo musical conectado.</p>
+     <div class="field" style="margin-top:9px"><label>Ou importar uma música pronta</label><label class="reference-drop">＋ Escolher áudio do aparelho<input id="musicFile" type="file" accept="audio/*"></label></div>
+     <span id="musicName">Nenhuma música selecionada</span>
+     <audio id="audio" class="audio" controls></audio>
+    </div>
     <select id="background"><option value="barn">Celeiro e fazenda</option><option value="forest">Floresta encantada</option><option value="beach">Praia colorida</option><option value="school">Escola divertida</option><option value="space">Espaço sideral</option><option value="mountains">Montanhas mágicas</option><option value="village">Vila colorida</option><option value="ai">Cenário interpretado da descrição</option></select>
-    <div class="field"><label>Título da cena</label><input id="sceneTitle" type="text" maxlength="60" placeholder="Ex.: A dança dos animais"></div>
-    <div class="field"><label>Legenda na tela (opcional)</label><input id="captionText" type="text" maxlength="90" placeholder="Ex.: Vamos cantar juntos!"></div>
-    <div class="field"><label>Movimento base (opcional)</label><select id="motion"><option value="dance">Dançar com a música</option><option value="march">Marchar</option><option value="wave">Acenar e cumprimentar</option><option value="bounce">Pular alegremente</option><option value="sway">Balançar suavemente</option></select></div>
+    <input id="sceneTitle" type="text" maxlength="60" aria-hidden="true">
+    <input id="captionText" type="text" maxlength="90" aria-hidden="true">
+    <select id="motion"><option value="dance">Dançar com a música</option><option value="march">Marchar</option><option value="wave">Acenar e cumprimentar</option><option value="bounce">Pular alegremente</option><option value="sway">Balançar suavemente</option></select>
    </section>
 <section class="panel">
    <div class="section-title">🐾 Biblioteca de personagens</div>
@@ -113,7 +143,7 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/
 const $=s=>document.querySelector(s), status=t=>$('#status').textContent=t;
 const specs=[['Macaquinho','🐵',0x9a633e,0xffd09a,'monkey'],['Patinho','🐤',0xffd83d,0xffa52d,'duck'],['Gatinho','🐱',0xf0a45c,0xffdfbd,'cat'],['Ratinho','🐭',0x9c9da8,0xf1b7c2,'mouse'],['Galo','🐓',0xffffff,0xc94738,'rooster'],['Cobra','🐍',0x4aa85a,0xb9e66a,'snake'],['Cabritinho','🐐',0xe9e0d0,0xb9a98e,'goat'],['Mula','🐴',0x806047,0x34251e,'mule'],['Lula','🦑',0xc477c9,0xffb1d9,'squid'],['Cachorrinho','🐶',0xc58a50,0xf1d2a4,'dog'],['Vaquinha','🐮',0xf5f1e8,0x28252a,'cow'],['Cavalinho','🐎',0x9a6848,0x523322,'horse'],['Porquinho','🐷',0xf29aaf,0xffc2c9,'pig'],['Coelhinho','🐰',0xf4eee5,0xe6a9b7,'rabbit'],['Elefantinho','🐘',0x8b9eae,0xb6c6d2,'elephant']];
 const defaultScene=(duration=30)=>({title:'Nova cena',background:'barn',duration,motion:'dance',shotType:'wide',actionPrompt:'',aiPrompt:'',userPrompt:'',sceneSpec:null,cast:specs.map((_,i)=>i<5)});
-const defaultProject=()=>({id:crypto.randomUUID(),name:'Meu primeiro desenho musical',duration:30,scenes:[defaultScene()],musicKey:null,musicName:''});
+const defaultProject=()=>({id:crypto.randomUUID(),name:'Meu primeiro desenho musical',duration:30,scenes:[defaultScene()],musicKey:null,musicName:'',lyrics:'',musicStyle:''});
 let projects=[],current=null,sceneIndex=0,running=false,elapsed=0,last=0,recorder=null,chunks=[],musicBlob=null,musicUrl=null;
 let audioCtx=null,audioSource=null,analyser=null,audioData=null,audioLevel=0,beatPulse=0,bassBaseline=0,lastBeatAt=0,beatInterval=0,lastBeatGap=0,lastBeatUiAt=0;
 function startAudioAnalysis(){try{if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC();audioSource=audioCtx.createMediaElementSource($('#audio'));analyser=audioCtx.createAnalyser();analyser.fftSize=512;audioData=new Uint8Array(analyser.frequencyBinCount);audioSource.connect(analyser);analyser.connect(audioCtx.destination)}audioCtx.resume().catch(()=>{})}catch(e){analyser=null;status('Áudio normal ativo; sincronização automática indisponível neste navegador')}}
@@ -187,7 +217,7 @@ function renderModelControls(){
   card.append(grid);host.append(card);
  });
 }
-function scenePromptText(sc){return String(sc.userPrompt||sc.aiPrompt||sc.creativeBrief?.environment||'')}function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';renderProjects();renderScenes();renderCast();renderModelControls()}
+function scenePromptText(sc){return String(sc.userPrompt||sc.aiPrompt||sc.creativeBrief?.environment||'')}function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';$('#lyricsPrompt').value=current.lyrics||'';$('#musicStyle').value=current.musicStyle||'';renderProjects();renderScenes();renderCast();renderModelControls()}
 function selectScene(i){running=false;$('#audio').pause();sceneIndex=Math.max(0,Math.min(i,current.scenes.length-1));elapsed=0;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';renderScenes();renderCast();renderModelControls();buildBackground();buildActors();updateClock()}
 async function loadProject(id){current=projects.find(p=>p.id===id);sceneIndex=0;elapsed=0;musicBlob=await getMusic(current.musicKey);setAudio();syncEditor();buildBackground();buildActors();updateClock();status('Projeto aberto')}
 function setAudio(){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=musicBlob?URL.createObjectURL(musicBlob):null;$('#audio').src=musicUrl||'';beatPulse=0;bassBaseline=0;lastBeatAt=0;beatInterval=0;lastBeatGap=0;$('#beatStatus').textContent=musicUrl?'Ritmo: pronto para analisar':'Ritmo: aguardando música'}
@@ -242,6 +272,17 @@ $('#clearModels').onclick=async()=>{
  for(const key of keys){if(!projects.some(p=>p.scenes.some(other=>(other.sceneSpec?.models||[]).some(m=>m.key===key))))await delModel(key)}
  buildBackground();persist();$('#modelStatus').textContent='Modelos removidos desta cena';renderModelControls();status('Cena limpa');
 };
+
+document.querySelectorAll('[data-creation-tab]').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('[data-creation-tab]').forEach(item=>item.classList.toggle('active',item===button));
+ document.querySelectorAll('[data-creation-pane]').forEach(pane=>pane.classList.toggle('active',pane.dataset.creationPane===button.dataset.creationTab));
+}));
+let imageReferenceUrl=null,videoReferenceUrl=null;
+$('#imageReference').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=URL.createObjectURL(file);$('#imageReferencePreview').src=imageReferenceUrl;$('#imageReferencePreview').style.display='block';};
+$('#videoReference').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(videoReferenceUrl)URL.revokeObjectURL(videoReferenceUrl);videoReferenceUrl=URL.createObjectURL(file);$('#videoReferencePreview').src=videoReferenceUrl;$('#videoReferencePreview').style.display='block';};
+$('#lyricsPrompt').oninput=()=>{current.lyrics=$('#lyricsPrompt').value;schedulePersist()};
+$('#musicStyle').oninput=()=>{current.musicStyle=$('#musicStyle').value;schedulePersist()};
+$('#generateMusic').onclick=()=>{current.lyrics=$('#lyricsPrompt').value.trim();current.musicStyle=$('#musicStyle').value.trim();persist();$('#musicGenerationStatus').textContent=current.lyrics?'Letra e estilo salvos neste projeto. Para transformar isso em áudio cantado, ainda precisamos conectar um modelo de geração musical; não vou simular uma música que não foi gerada.':'Escreva a letra da música primeiro.';};
 $('#musicFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const key=crypto.randomUUID();try{await putMusic(key,file);if(current.musicKey)await delMusic(current.musicKey);current.musicKey=key;current.musicName=file.name;musicBlob=file;setAudio();persist();$('#musicName').textContent=file.name;status('Música guardada neste projeto')}catch(err){status('Não foi possível guardar a música no navegador')}};
 const stage=$('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed5f5);
 const camera=new THREE.PerspectiveCamera(40,16/9,.1,140);camera.position.set(0,8,28);camera.lookAt(0,2.5,0);scene.add(camera);
