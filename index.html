@@ -40,10 +40,18 @@ aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);w
 .creation-action:active{transform:scale(.99)}
 .reference-drop{display:flex;align-items:center;justify-content:center;min-height:66px;padding:12px;border:1px dashed #686a73;border-radius:12px;background:#292a30;color:#ddd;text-align:center;font-size:13px;cursor:pointer}
 .reference-drop input{display:none}
-.reference-preview{display:none;width:100%;max-height:150px;object-fit:contain;margin-top:8px;border-radius:10px;background:#17181b}
+#imageReferencePreview{display:none;width:100%;height:auto;max-height:min(42vh,360px);object-fit:contain;object-position:center;margin:8px auto 0;border-radius:10px;background:#17181b}
+.reference-preview{display:none;width:100%;max-height:min(42vh,360px);object-fit:contain;margin-top:8px;border-radius:10px;background:#17181b}
+#sceneTitle,#captionText{display:none!important}
+#stageReference{position:absolute;z-index:2;inset:12px;display:none;align-items:center;justify-content:center;pointer-events:none;background:#10111455;border-radius:12px}
+#stageReference img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center;border-radius:10px;box-shadow:0 8px 28px #0007}
+#stageReference span{position:absolute;left:10px;top:10px;padding:5px 8px;border-radius:8px;background:#17181bd9;color:#fff;font-size:11px}
 #musicName{display:block;color:#c9cad0;font-size:12px;margin-top:6px}
 #audio{display:block;width:100%;height:36px;margin-top:8px}
-#musicStyle{width:100%;border:0;border-radius:10px;background:#292a30;color:#fff;padding:11px;font:14px system-ui}
+#musicStyle,.voice-settings select{width:100%;border:0;border-radius:10px;background:#292a30;color:#fff;padding:11px;font:14px system-ui}
+.voice-settings{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.voice-settings .field{min-width:0}
+@media(max-width:420px){.voice-settings{grid-template-columns:1fr}}
 #sceneAiStatus{display:block!important;font-size:11px;color:#c2c3ca;line-height:1.4;margin:7px 2px 0}
 #status{display:none!important}
 @media(max-width:800px){
@@ -52,6 +60,8 @@ aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);w
  aside{bottom:8px;width:calc(100% - 16px)}
  .creator-panel{padding:9px;border-radius:16px}
  #creativePrompt,#lyricsPrompt{min-height:70px;font-size:13px}
+#imageReferencePreview{max-height:min(38vh,300px)}
+#stageReference{inset:8px}
  .creation-tabs{gap:5px}
  .creation-tabs button{min-height:42px;font-size:12px}
 }
@@ -69,7 +79,7 @@ aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);w
  <div>
   <section class="panel">
    <div class="toolbar"><button id="play" class="primary">▶ Reproduzir</button><button id="pause">Ⅱ Pausar</button><button id="restart">↺ Reiniciar vídeo</button><button id="record">● Gravar vídeo</button></div>
-   <div class="stage" id="stage"><div class="hint">Prévia 3D • enquadramento amplo • personagens inteiros</div></div>
+   <div class="stage" id="stage"><div class="hint">Prévia 3D • enquadramento amplo • personagens inteiros</div><div id="stageReference" aria-label="Imagem de referência completa"><img id="stageReferenceImage" alt="Imagem de referência completa"><span>Imagem de referência</span></div></div>
    <div class="timeline"><span id="progress"></span></div>
    <div class="toolbar"><span class="small">Duração desta cena</span><input id="duration" type="number" min="2" max="180" value="30" style="width:82px"><span class="small">segundos</span><span id="clock" class="status">00:00 / 00:30</span></div>
   </section>
@@ -113,7 +123,12 @@ aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);w
     </div>
     <div class="creation-pane" data-creation-pane="audio">
      <div class="field"><label for="lyricsPrompt">Letra da música</label><textarea id="lyricsPrompt" rows="4" maxlength="12000" placeholder="Escreva ou cole a letra completa: versos, refrão e ponte..."></textarea></div>
-     <div class="field"><label for="musicStyle">Estilo musical e voz</label><input id="musicStyle" type="text" placeholder="Ex.: música infantil alegre, pop, voz suave, ukulele e bateria"></div>
+     <div class="field"><label for="musicStyle">Estilo musical</label><input id="musicStyle" type="text" placeholder="Ex.: pop infantil alegre, ukulele, piano e bateria"></div>
+     <div class="voice-settings">
+      <div class="field"><label for="voiceGender">Tipo de voz</label><select id="voiceGender"><option value="female">Feminina</option><option value="male">Masculina</option><option value="child">Infantil</option><option value="duet">Dueto (masculina + feminina)</option><option value="choir">Coral infantil</option><option value="neutral">Neutra</option></select></div>
+      <div class="field"><label for="voiceStyle">Interpretação da voz</label><select id="voiceStyle"><option value="cheerful">Alegre e brincalhona</option><option value="soft">Suave e delicada</option><option value="energetic">Animada e energética</option><option value="storytelling">Contada, como história</option><option value="sweet">Doce e carinhosa</option></select></div>
+      <div class="field"><label for="voiceLanguage">Idioma e pronúncia</label><select id="voiceLanguage"><option value="pt-BR">Português do Brasil</option><option value="pt-PT">Português de Portugal</option><option value="en">Inglês</option><option value="es">Espanhol</option><option value="auto">Detectar pela letra</option></select></div>
+     </div>
      <button class="creation-action" id="generateMusic" type="button">Gerar música completa</button>
      <p class="small" id="musicGenerationStatus" aria-live="polite">A letra e o estilo podem ser salvos no projeto. A geração de áudio com voz ainda precisa de um modelo musical conectado.</p>
      <div class="field" style="margin-top:9px"><label>Ou importar uma música pronta</label><label class="reference-drop">＋ Escolher áudio do aparelho<input id="musicFile" type="file" accept="audio/*"></label></div>
@@ -222,7 +237,7 @@ function renderModelControls(){
   card.append(grid);host.append(card);
  });
 }
-function scenePromptText(sc){return String(sc.userPrompt||sc.aiPrompt||sc.creativeBrief?.environment||'')}function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';$('#lyricsPrompt').value=current.lyrics||'';$('#musicStyle').value=current.musicStyle||'';renderProjects();renderScenes();renderCast();renderModelControls()}
+function scenePromptText(sc){return String(sc.userPrompt||sc.aiPrompt||sc.creativeBrief?.environment||'')}function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';$('#lyricsPrompt').value=current.lyrics||'';$('#musicStyle').value=current.musicStyle||'';$('#voiceGender').value=current.voiceGender||'female';$('#voiceStyle').value=current.voiceStyle||'cheerful';$('#voiceLanguage').value=current.voiceLanguage||'pt-BR';renderProjects();renderScenes();renderCast();renderModelControls()}
 function selectScene(i){running=false;$('#audio').pause();sceneIndex=Math.max(0,Math.min(i,current.scenes.length-1));elapsed=0;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';renderScenes();renderCast();renderModelControls();buildBackground();buildActors();updateClock()}
 async function loadProject(id){current=projects.find(p=>p.id===id);sceneIndex=0;elapsed=0;musicBlob=await getMusic(current.musicKey);setAudio();await showProjectReference();syncEditor();buildBackground();buildActors();updateClock();status('Projeto aberto')}
 function setAudio(){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=musicBlob?URL.createObjectURL(musicBlob):null;$('#audio').src=musicUrl||'';beatPulse=0;bassBaseline=0;lastBeatAt=0;beatInterval=0;lastBeatGap=0;if($('#beatStatus'))$('#beatStatus').textContent=musicUrl?'Ritmo: pronto para analisar':'Ritmo: aguardando música'}
@@ -286,12 +301,13 @@ document.querySelectorAll('[data-creation-tab]').forEach(button=>button.addEvent
  document.querySelectorAll('[data-creation-pane]').forEach(pane=>pane.classList.toggle('active',pane.dataset.creationPane===button.dataset.creationTab));
 }));
 let imageReferenceUrl=null,videoReferenceUrl=null;
-async function showProjectReference(){const blob=await getReference(current.referenceImageKey);if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=blob?URL.createObjectURL(blob):null;const preview=$('#imageReferencePreview');preview.src=imageReferenceUrl||'';preview.style.display=imageReferenceUrl?'block':'none'}
+async function showProjectReference(){const blob=await getReference(current.referenceImageKey);if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=blob?URL.createObjectURL(blob):null;const preview=$('#imageReferencePreview'),stagePreview=$('#stageReference'),stageImage=$('#stageReferenceImage');preview.src=imageReferenceUrl||'';preview.style.display=imageReferenceUrl?'block':'none';stageImage.src=imageReferenceUrl||'';stagePreview.style.display=imageReferenceUrl?'flex':'none'}
 $('#imageReference').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const key=crypto.randomUUID();await putReference(key,file);if(current.referenceImageKey)await delReference(current.referenceImageKey);current.referenceImageKey=key;current.referenceImageName=file.name;await showProjectReference();persist();$('#sceneAiStatus').textContent='Imagem de referência anexada e salva neste projeto. Agora escreva a descrição e toque em Criar imagem ou animação.';status('Imagem de referência salva no projeto')}catch(err){$('#sceneAiStatus').textContent='Não foi possível guardar esta imagem. Tente uma imagem menor.';status('Falha ao salvar a referência')}e.target.value=''};
 $('#videoReference').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(videoReferenceUrl)URL.revokeObjectURL(videoReferenceUrl);videoReferenceUrl=URL.createObjectURL(file);$('#videoReferencePreview').src=videoReferenceUrl;$('#videoReferencePreview').style.display='block';};
 $('#lyricsPrompt').oninput=()=>{current.lyrics=$('#lyricsPrompt').value;schedulePersist()};
 $('#musicStyle').oninput=()=>{current.musicStyle=$('#musicStyle').value;schedulePersist()};
-$('#generateMusic').onclick=()=>{current.lyrics=$('#lyricsPrompt').value.trim();current.musicStyle=$('#musicStyle').value.trim();persist();$('#musicGenerationStatus').textContent=current.lyrics?'Letra e estilo salvos neste projeto. Para transformar isso em áudio cantado, ainda precisamos conectar um modelo de geração musical; não vou simular uma música que não foi gerada.':'Escreva a letra da música primeiro.';};
+['voiceGender','voiceStyle','voiceLanguage'].forEach(id=>$('#'+id).onchange=()=>{current[id]=$('#'+id).value;schedulePersist()});
+$('#generateMusic').onclick=()=>{current.lyrics=$('#lyricsPrompt').value.trim();current.musicStyle=$('#musicStyle').value.trim();current.voiceGender=$('#voiceGender').value;current.voiceStyle=$('#voiceStyle').value;current.voiceLanguage=$('#voiceLanguage').value;persist();$('#musicGenerationStatus').textContent=current.lyrics?'Letra, estilo e configurações de voz salvos. A geração cantada ainda depende da integração de um modelo de música; nenhuma faixa será simulada.':'Escreva a letra da música primeiro.';};
 $('#musicFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const key=crypto.randomUUID();try{await putMusic(key,file);if(current.musicKey)await delMusic(current.musicKey);current.musicKey=key;current.musicName=file.name;musicBlob=file;setAudio();persist();$('#musicName').textContent=file.name;status('Música guardada neste projeto')}catch(err){status('Não foi possível guardar a música no navegador')}};
 const stage=$('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x8ed5f5);
 const camera=new THREE.PerspectiveCamera(40,16/9,.1,140);camera.position.set(0,8,28);camera.lookAt(0,2.5,0);scene.add(camera);
