@@ -22,17 +22,17 @@ main>.panel{display:none!important}
 .layout>div:first-child>section.panel:first-child>div.toolbar~.toolbar{display:none!important}
 #stage{height:100%;width:100%;min-height:0;aspect-ratio:auto;border-radius:0;background:#a9dff1;overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
-#stageReference{display:none!important}
-#stageReference img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center}
-#stageReference span{z-index:2}
+#stageReference{position:absolute;z-index:3;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;background:#101114;border-radius:0}
+#stageReference.visible{display:flex}
+#stageReference img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border-radius:0;box-shadow:none}
+#stageReference span{display:none}
 #projectList,.project-list,.project-item,#sceneAiStatus,#imageReferencePreview{display:none!important}
 #stage .hint{display:none}
 aside>section.panel:not(.creator-panel){display:none!important}
 aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);width:min(820px,calc(100% - 24px));max-width:820px}
 .creator-panel{margin:0;padding:12px;background:rgba(24,25,29,.96);border:1px solid #45464c;border-radius:20px;box-shadow:0 12px 45px #0009;backdrop-filter:blur(22px)}
 .creator-panel>.section-title:first-child{font-size:16px;margin:1px 4px 10px;font-weight:700}
-#creatorReferencePreview{display:none;width:auto!important;max-width:100%!important;height:auto!important;max-height:min(32vh,260px)!important;object-fit:contain!important;object-position:center!important;margin:0 auto 8px!important;border-radius:10px;background:#101114}
-#creatorReferencePreview.visible{display:block}
+#creatorReferencePreview{display:none!important}
 .creator-panel>.small,.creator-panel>p,.creator-panel>.section-title:not(:first-child),.creator-panel>select,.creator-panel>.field:not(:has(#creativePrompt)){display:none!important}
 .creation-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .creation-tabs button{min-height:40px;padding:8px 5px;border:1px solid #44464e;border-radius:11px;background:#292a30;color:#ddd;font-size:13px}
@@ -313,7 +313,7 @@ document.querySelectorAll('[data-creation-tab]').forEach(button=>button.addEvent
  document.querySelectorAll('[data-creation-pane]').forEach(pane=>pane.classList.toggle('active',pane.dataset.creationPane===button.dataset.creationTab));
 }));
 let imageReferenceUrl=null,videoReferenceUrl=null;
-async function showProjectReference(){const blob=await getReference(current.referenceImageKey);if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=blob?URL.createObjectURL(blob):null;const preview=$('#imageReferencePreview'),stagePreview=$('#stageReference'),stageImage=$('#stageReferenceImage'),creatorPreview=$('#creatorReferencePreview');preview.src=imageReferenceUrl||'';preview.style.display=imageReferenceUrl?'block':'none';creatorPreview.src=imageReferenceUrl||'';creatorPreview.classList.toggle('visible',!!imageReferenceUrl);stageImage.src='';stagePreview.style.display='none';stagePreview.setAttribute('aria-hidden','true')}
+async function showProjectReference(){const blob=await getReference(current.referenceImageKey);if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=blob?URL.createObjectURL(blob):null;const preview=$('#imageReferencePreview'),stagePreview=$('#stageReference'),stageImage=$('#stageReferenceImage');preview.src=imageReferenceUrl||'';preview.style.display=imageReferenceUrl?'block':'none';stageImage.src=imageReferenceUrl||'';stagePreview.classList.toggle('visible',!!imageReferenceUrl);stagePreview.setAttribute('aria-hidden',imageReferenceUrl?'false':'true')}
 $('#imageReference').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const key=crypto.randomUUID();await putReference(key,file);if(current.referenceImageKey)await delReference(current.referenceImageKey);current.referenceImageKey=key;current.referenceImageName=file.name;await showProjectReference();persist();$('#sceneAiStatus').textContent='Imagem de referência anexada e salva neste projeto. Agora escreva a descrição e toque em Criar imagem ou animação.';status('Imagem de referência salva no projeto')}catch(err){$('#sceneAiStatus').textContent='Não foi possível guardar esta imagem. Tente uma imagem menor.';status('Falha ao salvar a referência')}e.target.value=''};
 $('#videoReference').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(videoReferenceUrl)URL.revokeObjectURL(videoReferenceUrl);videoReferenceUrl=URL.createObjectURL(file);$('#videoReferencePreview').src=videoReferenceUrl;$('#videoReferencePreview').style.display='block';};
 $('#lyricsPrompt').oninput=()=>{current.lyrics=$('#lyricsPrompt').value;schedulePersist()};
