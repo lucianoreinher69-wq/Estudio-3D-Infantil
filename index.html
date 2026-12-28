@@ -170,7 +170,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm';
 const $=s=>document.querySelector(s), status=t=>$('#status').textContent=t;
 const specs=[['Macaquinho','🐵',0x9a633e,0xffd09a,'monkey'],['Patinho','🐤',0xffd83d,0xffa52d,'duck'],['Gatinho','🐱',0xf0a45c,0xffdfbd,'cat'],['Ratinho','🐭',0x9c9da8,0xf1b7c2,'mouse'],['Galo','🐓',0xffffff,0xc94738,'rooster'],['Cobra','🐍',0x4aa85a,0xb9e66a,'snake'],['Cabritinho','🐐',0xe9e0d0,0xb9a98e,'goat'],['Mula','🐴',0x806047,0x34251e,'mule'],['Lula','🦑',0xc477c9,0xffb1d9,'squid'],['Cachorrinho','🐶',0xc58a50,0xf1d2a4,'dog'],['Vaquinha','🐮',0xf5f1e8,0x28252a,'cow'],['Cavalinho','🐎',0x9a6848,0x523322,'horse'],['Porquinho','🐷',0xf29aaf,0xffc2c9,'pig'],['Coelhinho','🐰',0xf4eee5,0xe6a9b7,'rabbit'],['Elefantinho','🐘',0x8b9eae,0xb6c6d2,'elephant']];
-const defaultScene=(duration=30)=>({title:'Nova cena',background:'barn',duration,motion:'dance',shotType:'wide',actionPrompt:'',aiPrompt:'',userPrompt:'',sceneSpec:null,cast:specs.map((_,i)=>i<5)});
+const defaultScene=(duration=30)=>({title:'Nova cena',background:'studio',duration,motion:'dance',shotType:'wide',actionPrompt:'',aiPrompt:'',userPrompt:'',sceneSpec:null,cast:specs.map((_,i)=>i<5)});
 const defaultProject=()=>({id:crypto.randomUUID(),name:'Meu primeiro desenho musical',duration:30,scenes:[defaultScene()],musicKey:null,musicName:'',lyrics:'',musicStyle:''});
 let projects=[],current=null,sceneIndex=0,running=false,elapsed=0,last=0,recorder=null,chunks=[],musicBlob=null,musicUrl=null;
 let audioCtx=null,audioSource=null,analyser=null,audioData=null,audioLevel=0,beatPulse=0,bassBaseline=0,lastBeatAt=0,beatInterval=0,lastBeatGap=0,lastBeatUiAt=0;
@@ -380,12 +380,25 @@ async function loadSceneModels(sceneRef,group){
 }
 function buildBackground(){
  scene.remove(bgGroup);bgGroup=new THREE.Group();scene.add(bgGroup);
- const type=activeScene().background,prompt=(activeScene().aiPrompt||'').toLocaleLowerCase('pt-BR'),floorColor={barn:0x70bd62,forest:0x438b52,beach:0xf2d28c,school:0x76bd72,space:0x22284f,mountains:0x8dbb70,village:0x79b96c,ai:0x78b96e}[type]||0x78b96e;
- scene.background.set(({space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
+ const type=activeScene().background,prompt=(activeScene().aiPrompt||'').toLocaleLowerCase('pt-BR'),floorColor={studio:0x77717f,barn:0x70bd62,forest:0x438b52,beach:0xf2d28c,school:0x76bd72,space:0x22284f,mountains:0x8dbb70,village:0x79b96c,ai:0x78b96e}[type]||0x78b96e;
+ scene.background.set(({studio:0x40394f,space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
  const wood=mat(0x9a603b),cream=mat(0xffe6b0),leaf=mat(0x3b9b55);
- box(42,.25,24,mat(floorColor),0,-.12,0,bgGroup);
- // Camadas ao fundo dão profundidade sem esconder os personagens.
- if(type!=='space'){ball(-12,1.1,-10,10,2,.5,mat(type==='beach'?0x6bb8c5:0x4b9c62),bgGroup);ball(11,1.2,-10,11,2.2,.5,mat(type==='beach'?0x5aa9bf:0x3d8c59),bgGroup)}
+ if(type==='studio'){
+  // Fundo padrão cinematográfico: degradê suave, luz difusa e piso neutro; sem celeiro ou objetos decorativos.
+  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+  const ctx=canvas.getContext('2d'),gradient=ctx.createLinearGradient(0,0,0,512);
+  gradient.addColorStop(0,'#282536');gradient.addColorStop(.48,'#65566f');gradient.addColorStop(1,'#d5a98f');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512);
+  const glow=ctx.createRadialGradient(512,265,20,512,265,390);
+  glow.addColorStop(0,'rgba(255,239,218,.42)');glow.addColorStop(1,'rgba(255,239,218,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,1024,512);
+  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(60,25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}));
+  backdrop.position.set(0,12,-13);bgGroup.add(backdrop);
+  box(60,.28,30,mat(0x81727b),0,-.14,0,bgGroup);
+  const horizon=box(60,.035,.035,mat(0xd8b5a1),0,.03,-2,bgGroup);horizon.material.emissive=new THREE.Color(0x33201d);horizon.material.emissiveIntensity=.22;
+ }else box(42,.25,24,mat(floorColor),0,-.12,0,bgGroup);
+ // Camadas naturais só nos cenários temáticos; o estúdio padrão permanece limpo.
+ if(type!=='space'&&type!=='studio'){ball(-12,1.1,-10,10,2,.5,mat(type==='beach'?0x6bb8c5:0x4b9c62),bgGroup);ball(11,1.2,-10,11,2.2,.5,mat(type==='beach'?0x5aa9bf:0x3d8c59),bgGroup)}
  if(type==='ai'){
   // Cenário composto: cada recurso é independente para permitir misturar temas.
   const normalizedPrompt=prompt.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
