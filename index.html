@@ -72,27 +72,6 @@ aside{position:fixed;z-index:8;left:50%;bottom:14px;transform:translateX(-50%);w
  .creation-tabs{gap:5px}
  .creation-tabs button{min-height:42px;font-size:12px}
 }
-</style>
-<style id="reference-preview-position-fix">
-#creatorReferencePreview{
- position:fixed!important;
- top:max(12px,env(safe-area-inset-top))!important;
- left:50%!important;
- right:auto!important;
- bottom:auto!important;
- transform:translateX(-50%)!important;
- z-index:20!important;
- width:min(94vw,760px)!important;
- height:auto!important;
- max-height:min(58dvh,560px)!important;
- object-fit:contain!important;
- object-position:center top!important;
- margin:0!important;
- background:rgba(16,17,20,.92)!important;
- border-radius:12px!important;
- box-shadow:0 8px 28px #0008!important;
-}
-#creatorReferencePreview.visible{display:block!important}
 </style></head>
 <body>
 <header><div><h1>🎬 Estúdio 3D Infantil</h1><div class="sub">Um estúdio para criar muitos vídeos, músicas e histórias</div></div><span>🐵✨</span></header>
@@ -332,7 +311,7 @@ document.querySelectorAll('[data-creation-tab]').forEach(button=>button.addEvent
  document.querySelectorAll('[data-creation-pane]').forEach(pane=>pane.classList.toggle('active',pane.dataset.creationPane===button.dataset.creationTab));
 }));
 let imageReferenceUrl=null,videoReferenceUrl=null;
-async function showProjectReference(){const blob=await getReference(current.referenceImageKey);if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=blob?URL.createObjectURL(blob):null;const preview=$('#imageReferencePreview'),stagePreview=$('#stageReference'),stageImage=$('#stageReferenceImage'),creatorPreview=$('#creatorReferencePreview');if(creatorPreview.parentElement!==document.body)document.body.appendChild(creatorPreview);preview.src=imageReferenceUrl||'';preview.style.display=imageReferenceUrl?'block':'none';creatorPreview.src=imageReferenceUrl||'';creatorPreview.classList.toggle('visible',!!imageReferenceUrl);stageImage.src='';stagePreview.style.display='none';stagePreview.setAttribute('aria-hidden','true')}
+async function showProjectReference(){const blob=await getReference(current.referenceImageKey);if(imageReferenceUrl)URL.revokeObjectURL(imageReferenceUrl);imageReferenceUrl=blob?URL.createObjectURL(blob):null;const preview=$('#imageReferencePreview'),stagePreview=$('#stageReference'),stageImage=$('#stageReferenceImage'),creatorPreview=$('#creatorReferencePreview');preview.src=imageReferenceUrl||'';preview.style.display=imageReferenceUrl?'block':'none';creatorPreview.src=imageReferenceUrl||'';creatorPreview.classList.toggle('visible',!!imageReferenceUrl);stageImage.src='';stagePreview.style.display='none';stagePreview.setAttribute('aria-hidden','true')}
 $('#imageReference').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const key=crypto.randomUUID();await putReference(key,file);if(current.referenceImageKey)await delReference(current.referenceImageKey);current.referenceImageKey=key;current.referenceImageName=file.name;await showProjectReference();persist();$('#sceneAiStatus').textContent='Imagem de referência anexada e salva neste projeto. Agora escreva a descrição e toque em Criar imagem ou animação.';status('Imagem de referência salva no projeto')}catch(err){$('#sceneAiStatus').textContent='Não foi possível guardar esta imagem. Tente uma imagem menor.';status('Falha ao salvar a referência')}e.target.value=''};
 $('#videoReference').onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(videoReferenceUrl)URL.revokeObjectURL(videoReferenceUrl);videoReferenceUrl=URL.createObjectURL(file);$('#videoReferencePreview').src=videoReferenceUrl;$('#videoReferencePreview').style.display='block';};
 $('#lyricsPrompt').oninput=()=>{current.lyrics=$('#lyricsPrompt').value;schedulePersist()};
