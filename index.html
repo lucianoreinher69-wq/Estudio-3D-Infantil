@@ -390,14 +390,15 @@ function buildBackground(){
    studioBackgroundTexture.colorSpace=THREE.SRGBColorSpace;
    studioBackgroundTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
   }
-  const distance=Math.abs(camera.position.z-(-13.5));
+  const viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);
+  const distance=(camera.position.z+13.5)/Math.abs(viewDirection.z);
   const viewHeight=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   const viewWidth=viewHeight*(camera.aspect||16/9);
   const backdrop=new THREE.Mesh(
    new THREE.PlaneGeometry(viewWidth,viewHeight),
    new THREE.MeshBasicMaterial({map:studioBackgroundTexture,side:THREE.DoubleSide,depthWrite:false,toneMapped:false})
   );
-  backdrop.position.set(0,2.5,-13.5);
+  backdrop.position.copy(camera.position).addScaledVector(viewDirection,distance);
   backdrop.renderOrder=-100;
   backdrop.frustumCulled=false;
   bgGroup.add(backdrop);
