@@ -170,7 +170,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/+esm';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js/+esm';
 const $=s=>document.querySelector(s), status=t=>$('#status').textContent=t;
 const specs=[['Macaquinho','🐵',0x9a633e,0xffd09a,'monkey'],['Patinho','🐤',0xffd83d,0xffa52d,'duck'],['Gatinho','🐱',0xf0a45c,0xffdfbd,'cat'],['Ratinho','🐭',0x9c9da8,0xf1b7c2,'mouse'],['Galo','🐓',0xffffff,0xc94738,'rooster'],['Cobra','🐍',0x4aa85a,0xb9e66a,'snake'],['Cabritinho','🐐',0xe9e0d0,0xb9a98e,'goat'],['Mula','🐴',0x806047,0x34251e,'mule'],['Lula','🦑',0xc477c9,0xffb1d9,'squid'],['Cachorrinho','🐶',0xc58a50,0xf1d2a4,'dog'],['Vaquinha','🐮',0xf5f1e8,0x28252a,'cow'],['Cavalinho','🐎',0x9a6848,0x523322,'horse'],['Porquinho','🐷',0xf29aaf,0xffc2c9,'pig'],['Coelhinho','🐰',0xf4eee5,0xe6a9b7,'rabbit'],['Elefantinho','🐘',0x8b9eae,0xb6c6d2,'elephant']];
-const defaultScene=(duration=30)=>({title:'Nova cena',background:'studio',duration,motion:'dance',shotType:'wide',actionPrompt:'',aiPrompt:'',userPrompt:'',sceneSpec:null,cast:specs.map((_,i)=>i<5)});
+const defaultScene=(duration=30)=>({title:'Nova cena',background:'studio',duration,motion:'dance',shotType:'wide',actionPrompt:'',aiPrompt:'',userPrompt:'',sceneSpec:null,cast:specs.map(()=>false)});
 const defaultProject=()=>({id:crypto.randomUUID(),name:'Meu primeiro desenho musical',duration:30,scenes:[defaultScene()],musicKey:null,musicName:'',lyrics:'',musicStyle:''});
 let projects=[],current=null,sceneIndex=0,running=false,elapsed=0,last=0,recorder=null,chunks=[],musicBlob=null,musicUrl=null;
 let audioCtx=null,audioSource=null,analyser=null,audioData=null,audioLevel=0,beatPulse=0,bassBaseline=0,lastBeatAt=0,beatInterval=0,lastBeatGap=0,lastBeatUiAt=0;
@@ -387,10 +387,10 @@ function buildBackground(){
   // Fundo padrão cinematográfico: degradê suave, luz difusa e piso neutro; sem celeiro ou objetos decorativos.
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
   const ctx=canvas.getContext('2d'),gradient=ctx.createLinearGradient(0,0,0,512);
-  gradient.addColorStop(0,'#282536');gradient.addColorStop(.48,'#65566f');gradient.addColorStop(1,'#d5a98f');
+  gradient.addColorStop(0,'#17191f');gradient.addColorStop(.48,'#343943');gradient.addColorStop(1,'#77716d');
   ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512);
   const glow=ctx.createRadialGradient(512,265,20,512,265,390);
-  glow.addColorStop(0,'rgba(255,239,218,.42)');glow.addColorStop(1,'rgba(255,239,218,0)');
+  glow.addColorStop(0,'rgba(255,244,226,.32)');glow.addColorStop(1,'rgba(255,244,226,0)');
   ctx.fillStyle=glow;ctx.fillRect(0,0,1024,512);
   const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(60,25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}));
   backdrop.position.set(0,12,-13);bgGroup.add(backdrop);
@@ -474,7 +474,7 @@ function buildBackground(){
   ball(-9,4,-8,1.1,1.1,.35,mat(0x55b8d9),bgGroup);
   for(let i=0;i<4;i++)ball(-9+i*.35,4+i*.25,-7.5,.16,.16,.1,mat(0x3b6caa),bgGroup);
  }
- if(type!=='space'){for(const [x,y] of [[-9,9],[8,10],[12,7]]){ball(x,y,-9,1.4,.5,.45,mat(0xffffff),bgGroup);ball(x+1,y+.2,-9,.9,.6,.5,mat(0xffffff),bgGroup)}}
+ if(type!=='space'&&type!=='studio'){for(const [x,y] of [[-9,9],[8,10],[12,7]]){ball(x,y,-9,1.4,.5,.45,mat(0xffffff),bgGroup);ball(x+1,y+.2,-9,.9,.6,.5,mat(0xffffff),bgGroup)}}
  renderSceneSpec(activeScene().sceneSpec);
  loadSceneModels(activeScene(),bgGroup);
  buildCaption();
