@@ -20,7 +20,7 @@ main>.panel{display:none!important}
 .layout>div:first-child>section.panel:first-child>.toolbar,
 .layout>div:first-child>section.panel:first-child>.timeline,
 .layout>div:first-child>section.panel:first-child>div.toolbar~.toolbar{display:none!important}
-#stage{height:100%;width:100%;min-height:0;aspect-ratio:auto;border-radius:0;background:#a9dff1;overflow:hidden}
+#stage{height:100%;width:100%;min-height:0;aspect-ratio:auto;border-radius:0;background:#777b82;overflow:hidden}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
 #stageReference{position:absolute;z-index:3;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;background:#101114;border-radius:0}
 #stageReference.visible{display:flex}
@@ -250,7 +250,7 @@ function renderModelControls(){
 }
 function scenePromptText(sc){return String(sc.userPrompt||sc.aiPrompt||sc.creativeBrief?.environment||'')}function syncEditor(){$('#projectName').value=current.name;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';$('#musicName').textContent=current.musicName||'Nenhuma música selecionada';$('#lyricsPrompt').value=current.lyrics||'';$('#musicStyle').value=current.musicStyle||'';$('#voiceGender').value=current.voiceGender||'female';$('#voiceAge').value=current.voiceAge||'adult';$('#voiceStyle').value=current.voiceStyle||'cheerful';$('#voiceEnergy').value=current.voiceEnergy||'medium';$('#voiceLanguage').value=current.voiceLanguage||'pt-BR';$('#backingVocals').value=current.backingVocals||'none';renderProjects();renderScenes();renderCast();renderModelControls()}
 function selectScene(i){running=false;$('#audio').pause();sceneIndex=Math.max(0,Math.min(i,current.scenes.length-1));elapsed=0;$('#duration').value=activeScene().duration||current.duration||30;$('#background').value=activeScene().background;$('#sceneTitle').value=activeScene().title;$('#creativePrompt').value=scenePromptText(activeScene());$('#captionText').value=activeScene().caption||'';$('#motion').value=activeScene().motion||'dance';renderScenes();renderCast();renderModelControls();buildBackground();buildActors();updateClock()}
-async function loadProject(id){current=projects.find(p=>p.id===id);sceneIndex=0;elapsed=0;musicBlob=await getMusic(current.musicKey);setAudio();await showProjectReference();syncEditor();buildBackground();buildActors();updateClock();status('Projeto aberto')}
+async function loadProject(id){current=projects.find(p=>p.id===id);current.scenes.forEach(sc=>{if(sc.background==='barn'&&!sc.userPrompt&&!sc.aiPrompt)sc.background='studio'});sceneIndex=0;elapsed=0;musicBlob=await getMusic(current.musicKey);setAudio();await showProjectReference();syncEditor();buildBackground();buildActors();updateClock();status('Projeto aberto')}
 function setAudio(){if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=musicBlob?URL.createObjectURL(musicBlob):null;$('#audio').src=musicUrl||'';beatPulse=0;bassBaseline=0;lastBeatAt=0;beatInterval=0;lastBeatGap=0;if($('#beatStatus'))$('#beatStatus').textContent=musicUrl?'Ritmo: pronto para analisar':'Ritmo: aguardando música'}
 $('#creationTemplate').onclick=downloadCreationTemplate;$('#backupProjects').onclick=exportBackup;$('#importProjects').onclick=()=>$('#backupFile').click();$('#backupFile').onchange=async e=>{const file=e.target.files[0];if(file)await importBackup(file);e.target.value=''};
 $('#newProject').onclick=()=>{const p=defaultProject();p.name='Novo projeto '+(projects.length+1);projects.push(p);current=p;sceneIndex=0;musicBlob=null;setAudio();syncEditor();buildBackground();buildActors();persist();updateClock();status('Novo projeto criado')};
@@ -380,22 +380,27 @@ async function loadSceneModels(sceneRef,group){
 }
 function buildBackground(){
  scene.remove(bgGroup);bgGroup=new THREE.Group();scene.add(bgGroup);
- const type=activeScene().background,prompt=(activeScene().aiPrompt||'').toLocaleLowerCase('pt-BR'),floorColor={studio:0x77717f,barn:0x70bd62,forest:0x438b52,beach:0xf2d28c,school:0x76bd72,space:0x22284f,mountains:0x8dbb70,village:0x79b96c,ai:0x78b96e}[type]||0x78b96e;
- scene.background.set(({studio:0x40394f,space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
+ const type=activeScene().background,prompt=(activeScene().aiPrompt||'').toLocaleLowerCase('pt-BR'),floorColor={studio:0xa7a6a2,barn:0x70bd62,forest:0x438b52,beach:0xf2d28c,school:0x76bd72,space:0x22284f,mountains:0x8dbb70,village:0x79b96c,ai:0x78b96e}[type]||0x78b96e;
+ scene.background.set(({studio:0x777b82,space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
  const wood=mat(0x9a603b),cream=mat(0xffe6b0),leaf=mat(0x3b9b55);
  if(type==='studio'){
-  // Fundo padrão cinematográfico: degradê suave, luz difusa e piso neutro; sem celeiro ou objetos decorativos.
-  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
-  const ctx=canvas.getContext('2d'),gradient=ctx.createLinearGradient(0,0,0,512);
-  gradient.addColorStop(0,'#17191f');gradient.addColorStop(.48,'#343943');gradient.addColorStop(1,'#77716d');
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,1024,512);
-  const glow=ctx.createRadialGradient(512,265,20,512,265,390);
-  glow.addColorStop(0,'rgba(255,244,226,.32)');glow.addColorStop(1,'rgba(255,244,226,0)');
-  ctx.fillStyle=glow;ctx.fillRect(0,0,1024,512);
-  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(60,25),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(canvas)}));
-  backdrop.position.set(0,12,-13);bgGroup.add(backdrop);
-  box(60,.28,30,mat(0x81727b),0,-.14,0,bgGroup);
-  const horizon=box(60,.035,.035,mat(0xd8b5a1),0,.03,-2,bgGroup);horizon.material.emissive=new THREE.Color(0x33201d);horizon.material.emissiveIntensity=.22;
+  // Estúdio fotográfico profissional: ciclorama contínuo, neutro e sem objetos decorativos.
+  const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;
+  const ctx=canvas.getContext('2d');
+  const gradient=ctx.createLinearGradient(0,0,0,900);
+  gradient.addColorStop(0,'#555a63');gradient.addColorStop(.48,'#858990');gradient.addColorStop(1,'#c0bdb6');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,1600,900);
+  const keyLight=ctx.createRadialGradient(800,510,35,800,510,690);
+  keyLight.addColorStop(0,'rgba(255,255,255,.34)');keyLight.addColorStop(.62,'rgba(255,255,255,.09)');keyLight.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=keyLight;ctx.fillRect(0,0,1600,900);
+  const vignette=ctx.createRadialGradient(800,450,390,800,450,1050);
+  vignette.addColorStop(0,'rgba(15,17,21,0)');vignette.addColorStop(1,'rgba(15,17,21,.20)');
+  ctx.fillStyle=vignette;ctx.fillRect(0,0,1600,900);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(70,30),new THREE.MeshBasicMaterial({map:texture}));
+  backdrop.position.set(0,14,-14);bgGroup.add(backdrop);
+  const floor=box(70,.22,42,mat(0xa7a6a2),0,-.12,0,bgGroup);
+  floor.material.roughness=.88;floor.material.metalness=0;
  }else box(42,.25,24,mat(floorColor),0,-.12,0,bgGroup);
  // Camadas naturais só nos cenários temáticos; o estúdio padrão permanece limpo.
  if(type!=='space'&&type!=='studio'){ball(-12,1.1,-10,10,2,.5,mat(type==='beach'?0x6bb8c5:0x4b9c62),bgGroup);ball(11,1.2,-10,11,2.2,.5,mat(type==='beach'?0x5aa9bf:0x3d8c59),bgGroup)}
