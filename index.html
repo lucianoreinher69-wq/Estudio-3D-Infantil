@@ -381,7 +381,7 @@ async function loadSceneModels(sceneRef,group){
 function buildBackground(){
  scene.remove(bgGroup);bgGroup=new THREE.Group();scene.add(bgGroup);
  const type=activeScene().background,prompt=(activeScene().aiPrompt||'').toLocaleLowerCase('pt-BR'),floorColor={studio:0xa7a6a2,barn:0x70bd62,forest:0x438b52,beach:0xf2d28c,school:0x76bd72,space:0x22284f,mountains:0x8dbb70,village:0x79b96c,ai:0x78b96e}[type]||0x78b96e;
- scene.background.set(({studio:0x777b82,space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
+ scene.background.set(({studio:0x176fc5,space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
  const wood=mat(0x9a603b),cream=mat(0xffe6b0),leaf=mat(0x3b9b55);
  if(type==='studio'){
   // Fundo aprovado pelo usuário: textura em tela inteira, atrás de todos os objetos da cena.
@@ -391,15 +391,20 @@ function buildBackground(){
    studioBackgroundTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
   }
   const viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);
-  const distance=(camera.position.z+13.5)/Math.abs(viewDirection.z);
+  // Plano paralelo à câmera, com cobertura total do viewport sem deformar a imagem 16:9.
+  const distance=(camera.position.z+13.5)/Math.max(.05,Math.abs(viewDirection.z));
   const viewHeight=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   const viewWidth=viewHeight*(camera.aspect||16/9);
+  const imageAspect=16/9;
+  const planeHeight=Math.max(viewHeight,viewWidth/imageAspect);
+  const planeWidth=planeHeight*imageAspect;
   const backdrop=new THREE.Mesh(
-   new THREE.PlaneGeometry(viewWidth,viewHeight),
-   new THREE.MeshBasicMaterial({map:studioBackgroundTexture,side:THREE.DoubleSide,depthWrite:false,toneMapped:false})
+   new THREE.PlaneGeometry(planeWidth,planeHeight),
+   new THREE.MeshBasicMaterial({map:studioBackgroundTexture,side:THREE.DoubleSide,depthWrite:false,depthTest:false,toneMapped:false})
   );
   backdrop.position.copy(camera.position).addScaledVector(viewDirection,distance);
-  backdrop.renderOrder=-100;
+  backdrop.quaternion.copy(camera.quaternion);
+  backdrop.renderOrder=-10000;
   backdrop.frustumCulled=false;
   bgGroup.add(backdrop);
  }
