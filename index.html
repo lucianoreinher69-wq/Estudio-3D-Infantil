@@ -384,41 +384,27 @@ function buildBackground(){
  scene.background.set(({studio:0x777b82,space:0x171d43,mountains:0xf5b879,village:0x8ed5f5})[type]??(type==='ai'?(prompt.includes('noite')||prompt.includes('lua')?0x17264c:prompt.includes('pôr do sol')||prompt.includes('por do sol')?0xffb36e:0x91d9f3):0x8ed5f5));
  const wood=mat(0x9a603b),cream=mat(0xffe6b0),leaf=mat(0x3b9b55);
  if(type==='studio'){
-  // Cenário de estúdio 3D profissional: parede arquitetônica em camadas, painéis acústicos, halo de luz e piso contínuo.
-  const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
-  const ctx=canvas.getContext('2d');
-  const wall=ctx.createLinearGradient(0,0,0,1080);
-  wall.addColorStop(0,'#202833');wall.addColorStop(.52,'#343e49');wall.addColorStop(1,'#59616a');
-  ctx.fillStyle=wall;ctx.fillRect(0,0,1920,1080);
-  const centerGlow=ctx.createRadialGradient(960,510,70,960,510,780);
-  centerGlow.addColorStop(0,'rgba(210,220,230,.22)');centerGlow.addColorStop(.55,'rgba(160,180,198,.08)');centerGlow.addColorStop(1,'rgba(10,15,22,0)');
-  ctx.fillStyle=centerGlow;ctx.fillRect(0,0,1920,1080);
-  // Grandes módulos verticais com frisos discretos de arquitetura.
-  for(let x=85;x<1920;x+=230){
-   const panel=ctx.createLinearGradient(x,0,x+190,0);
-   panel.addColorStop(0,'rgba(5,10,17,.24)');panel.addColorStop(.5,'rgba(190,205,218,.055)');panel.addColorStop(1,'rgba(5,10,17,.20)');
-   ctx.fillStyle=panel;ctx.fillRect(x,80,190,790);
-   ctx.fillStyle='rgba(220,230,238,.09)';ctx.fillRect(x+8,100,2,735);
-   ctx.fillStyle='rgba(5,10,17,.28)';ctx.fillRect(x+184,100,3,735);
-   for(let rib=0;rib<5;rib++){ctx.fillStyle='rgba(220,230,238,.035)';ctx.fillRect(x+28+rib*30,130,2,650)}
+  // Estúdio infantil 3D em profundidade; centro livre para a imagem/cena.
+  const wallMat=mat(0x174b91),blueEdge=mat(0x168bd0),warm=mat(0xffc45b),white=mat(0xf4eee6),woodDark=mat(0x68402b),woodLight=mat(0xa66a3e),darkBlue=mat(0x102b55);
+  box(70,34,.65,darkBlue,0,13,-14,bgGroup);box(45,25,.22,wallMat,0,13,-13.55,bgGroup);box(48,.42,.38,warm,0,25.3,-13.25,bgGroup);box(48,.32,.38,warm,0,.7,-13.25,bgGroup);
+  box(37,19,.18,blueEdge,0,13,-13.25,bgGroup);box(35,17,.2,mat(0x1260b8),0,13,-13.1,bgGroup);
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(17.5,.42,16,96,Math.PI),new THREE.MeshStandardMaterial({color:0x31a9ef,metalness:.28,roughness:.35,emissive:0x0879c8,emissiveIntensity:.45}));arch.position.set(0,13.2,-12.9);bgGroup.add(arch);
+  for(const side of [-1,1]){
+   const x=side*24;box(10,25,.55,woodDark,x,13,-13.35,bgGroup);
+   for(let k=0;k<13;k++)box(.16,23,.62,k%3===0?woodLight:woodDark,x-side*4.4+k*.72,13,-12.95,bgGroup);
+   box(.28,22,.35,warm,x-side*4.75,13,-12.55,bgGroup);box(1.1,25,.8,white,x+side*5.15,13,-13.45,bgGroup);
+   for(const y of [7.3,13.1,18.9]){box(7.7,.28,1.8,woodLight,x+side*5.15,y,-11.9,bgGroup);box(7.5,.08,1.55,warm,x+side*5.15,y-.2,-11.82,bgGroup)}
+   const px=x-side*1.2,pot=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.35,2.1,24),white);pot.position.set(px,2.1,-7.2);bgGroup.add(pot);
+   for(let j=0;j<7;j++){const angle=j*Math.PI*2/7,leafMesh=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),mat(j%2?0x26864b:0x3ba65c));leafMesh.scale.set(.48,2.2,.28);leafMesh.position.set(px+Math.cos(angle)*.85,5.1+(j%3)*.32,-7.2+Math.sin(angle)*.45);leafMesh.rotation.z=-Math.cos(angle)*.38;bgGroup.add(leafMesh)}
   }
-  // Halo arquitetônico central e iluminação de recorte lateral.
-  ctx.save();ctx.beginPath();ctx.ellipse(960,480,365,365,0,0,Math.PI*2);ctx.strokeStyle='rgba(220,230,238,.12)';ctx.lineWidth=7;ctx.stroke();
-  ctx.beginPath();ctx.ellipse(960,480,345,345,0,0,Math.PI*2);ctx.strokeStyle='rgba(220,230,238,.055)';ctx.lineWidth=2;ctx.stroke();ctx.restore();
-  for(const x of [105,1815]){
-   const glow=ctx.createLinearGradient(x-28,0,x+28,0);glow.addColorStop(0,'rgba(255,255,255,0)');glow.addColorStop(.5,'rgba(220,232,244,.42)');glow.addColorStop(1,'rgba(255,255,255,0)');
-   ctx.fillStyle=glow;ctx.fillRect(x-28,120,56,690);
-   ctx.fillStyle='rgba(238,242,246,.48)';ctx.fillRect(x-2,145,4,640);
-  }
-  const lower=ctx.createLinearGradient(0,760,0,1080);lower.addColorStop(0,'rgba(10,15,22,0)');lower.addColorStop(1,'rgba(10,15,22,.40)');ctx.fillStyle=lower;ctx.fillRect(0,760,1920,320);
-  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(70,34),new THREE.MeshBasicMaterial({map:texture}));
-  backdrop.position.set(0,14,-14);bgGroup.add(backdrop);
-  // Piso acetinado com transição suave, sem objetos ou adereços no espaço dos personagens.
-  const floor=box(70,.22,46,mat(0x777b80),0,-.12,0,bgGroup);
-  floor.material.roughness=.72;floor.material.metalness=.08;
-  const floorGlow=box(70,.018,18,new THREE.MeshBasicMaterial({color:0x9ca4ac,transparent:true,opacity:.13}),0,.002,-3,bgGroup);
-  floorGlow.receiveShadow=false;
+  for(const side of [-1,1]){const x=side*24;if(side<0){const rocket=new THREE.Mesh(new THREE.ConeGeometry(.72,2.7,12),mat(0xf4f2ed));rocket.position.set(x,16,-10.8);bgGroup.add(rocket);ball(x,16.1,-10.25,.28,.28,.12,mat(0x28b9ed),bgGroup);for(const wing of [-1,1]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.38,1.1,8),mat(0xe94d4d));fin.position.set(x+wing*.65,14.9,-10.8);fin.rotation.z=wing*-1.1;bgGroup.add(fin)}ball(x,9.2,-10.8,.9,.82,.68,mat(0xb96c36),bgGroup);ball(x-.55,10,-10.75,.36,.4,.3,mat(0xb96c36),bgGroup);ball(x+.55,10,-10.75,.36,.4,.3,mat(0xb96c36),bgGroup)}else{box(2.3,.85,1.3,mat(0xe34835),x,16,-10.8,bgGroup);for(const wx of [-.72,.72])ball(x+wx,15.55,-10.2,.34,.34,.34,mat(0x242a32),bgGroup);ball(x,9.4,-10.7,1.05,1.05,1.05,mat(0xf3bd37),bgGroup);for(const c of [0xe94e3f,0x3e9be5,0x39b86b,0xf4dc56])ball(x,9.4,-10.05,.52,.52,.1,mat(c),bgGroup)}}
+  box(70,.45,5,mat(0x12294b),0,28,-8.5,bgGroup);
+  for(const x of [-17,-6,6,17]){const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.22,20),warm);lamp.position.set(x,27.55,-8.3);bgGroup.add(lamp);const cone=new THREE.Mesh(new THREE.ConeGeometry(2.6,9,24,1,true),new THREE.MeshBasicMaterial({color:0xffe6bd,transparent:true,opacity:.075,side:THREE.DoubleSide,depthWrite:false}));cone.position.set(x,22.7,-8.3);bgGroup.add(cone)}
+  const platform=new THREE.Mesh(new THREE.CylinderGeometry(19,19,1.05,96),new THREE.MeshStandardMaterial({color:0x76513b,metalness:.3,roughness:.32}));platform.scale.z=.58;platform.position.set(0,.55,-1.4);bgGroup.add(platform);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(18.5,18.5,.16,96),new THREE.MeshStandardMaterial({color:0xb78a64,metalness:.18,roughness:.28}));top.scale.z=.58;top.position.set(0,1.12,-1.4);bgGroup.add(top);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(10.8,.22,12,96),new THREE.MeshStandardMaterial({color:0xffc54d,emissive:0xffa91d,emissiveIntensity:.8,metalness:.25,roughness:.25}));rim.scale.set(1.75,.58,1);rim.rotation.x=Math.PI/2;rim.position.set(0,.25,-1.4);bgGroup.add(rim);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(70,50),new THREE.MeshStandardMaterial({color:0x806d63,metalness:.2,roughness:.38}));floor.rotation.x=-Math.PI/2;floor.position.set(0,-.08,1);bgGroup.add(floor);
+  const fill=new THREE.PointLight(0x75bfff,18,55);fill.position.set(0,17,1);bgGroup.add(fill);const amber=new THREE.PointLight(0xffb94f,13,42);amber.position.set(0,7,5);bgGroup.add(amber);
  }else box(42,.25,24,mat(floorColor),0,-.12,0,bgGroup);
  // Camadas naturais só nos cenários temáticos; o estúdio padrão permanece limpo.
  if(type!=='space'&&type!=='studio'){ball(-12,1.1,-10,10,2,.5,mat(type==='beach'?0x6bb8c5:0x4b9c62),bgGroup);ball(11,1.2,-10,11,2.2,.5,mat(type==='beach'?0x5aa9bf:0x3d8c59),bgGroup)}
