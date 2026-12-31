@@ -42,12 +42,18 @@ class Coordinator:
         r.raise_for_status()
         Path(path).write_bytes(r.content)
     def heartbeat_loop(self, job_id, stop):
-        while not stop.wait(HEARTBEAT_SECONDS):
-            try:
-                r = self.session.post(f"{COORDINATOR_URL}/worker/jobs/{job_id}/heartbeat", timeout=TIMEOUT, verify=VERIFY_TLS)
-                r.raise_for_status()
-            except requests.RequestException:
-                log.exception("Falha ao renovar lease de %s", job_id)
+        # Keep heartbeat traffic isolated from the main upload/download session.
+        with requests.Session() as heartbeat_session:
+            heartbeat_session.headers.update({"Authorization": f"Bearer {WORKER_TOKEN}"})
+            while not stop.wait(HEARTBEAT_SECONDS):
+                try:
+                    r = heartbeat_session.post(
+                        f"{COORDINATOR_URL}/worker/jobs/{job_id}/heartbeat",
+                        timeout=TIMEOUT, verify=VERIFY_TLS,
+                    )
+                    r.raise_for_status()
+                except requests.RequestException:
+                    log.exception("Falha ao renovar lease de %s", job_id)
     def complete(self, job_id, path):
         with open(path, "rb") as f:
             r = self.session.post(f"{COORDINATOR_URL}/worker/jobs/{job_id}/complete",
