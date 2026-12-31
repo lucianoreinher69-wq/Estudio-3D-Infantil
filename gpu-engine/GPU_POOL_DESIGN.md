@@ -1,49 +1,56 @@
-# GPU Pool Design — volunteer/community workers
+# GPU Pool — implemented pull-protocol foundation
 
-## Goal
+## Current implementation status
 
-Let independent GPU owners donate idle compute so the Estúdio can render clips without charging users per generation. This is a design proposal, not a live network.
+The first coordinator/worker-pull foundation is now implemented in this branch. It is code, not just a diagram, but it has **not** been deployed or validated with a real GPU. No volunteer is connected yet.
 
-## Important boundary
+Implemented:
+- Redis-backed job queue and job records.
+- Administrator-only worker registration with a random per-worker bearer token; only the token hash is stored and the token is returned once.
+- Worker revocation.
+- Outbound worker polling at `GET /worker/claim`; volunteers do not open router ports.
+- Job-scoped reference-image download and MP4 result upload.
+- A lease with expiry recovery; default lease is one hour.
+- Coordinator and Redis on a private Docker network; coordinator port is bound to host loopback.
+- Separate `gpu_worker.py` polling client, using the existing ComfyUI workflow adapter.
 
-Do not split one diffusion/video model across unrelated internet GPUs and assume their VRAM combines. Consumer GPUs on different networks have variable latency and bandwidth. The reliable first design is **job-level distribution**: one worker renders one complete clip (or one independently renderable scene) on its own GPU. A film with several scenes is split into separate jobs, then assembled centrally. Multi-GPU tensor/model parallelism is a later opt-in feature for machines in the same trusted high-bandwidth cluster.
+Not implemented/verified:
+- No public HTTPS deployment, GPU host, model weights or tested `workflow.json`.
+- No end-to-end generation test, public user authentication, rate limiting, moderation, quotas, automated cleanup, object storage or multi-scene film assembler.
+- No video-reference input; initial job contract supports still images only.
+- No automatic retry/backoff after an explicit worker failure and no lease heartbeat. The current one-hour lease is sized around the existing worker's 55-minute render timeout and must be revisited for longer jobs.
+- The current admin bearer token is a development gate, not a public customer authentication design.
 
-## Components
+## Architecture and trust boundary
 
-1. **Public API** — validates prompt, user session, upload size, content policy and quotas; creates a job record.
-2. **Coordinator** — schedules jobs, tracks leases, worker health, supported model/version, VRAM, queue depth and estimated duration.
-3. **Volunteer worker** — runs on the contributor's own machine, polls outbound over HTTPS, downloads a signed/hashed model workflow and input assets, renders locally, uploads only the result and execution metadata.
-4. **Object storage** — stores references and completed clips with short-lived signed URLs and automatic expiry.
-5. **Film assembler** — joins approved scene clips, music, narration and transitions after generation; never claims a clip exists until the MP4 is actually stored.
+1. **Coordinator API** — validates prompt and still-image upload, creates a job, and stores metadata in Redis.
+2. **Private Redis** — not published to the internet and only reachable by the API container.
+3. **Volunteer GPU worker** — initiates outbound HTTPS polling, receives one leased job, downloads only that job's reference image, runs a pinned local ComfyUI workflow, then uploads the MP4.
+4. **ComfyUI** — remains local to the volunteer GPU machine; never expose its port publicly.
+5. **Result storage** — currently a shared local Docker volume on the coordinator. This is a prototype, not durable production object storage.
 
-## Worker trust and privacy
+Workers receive their own token, never the coordinator's admin token. A worker may only read a reference and submit a result for a job leased to its identity. The worker must not execute user-supplied code. The project must clearly disclose that prompts and reference images are sent to the volunteer machine for rendering.
 
-- Workers initiate outbound HTTPS connections; do not require volunteers to open inbound router ports.
-- A worker receives only the assets needed for its leased job.
-- Never send secrets, account tokens, or unrelated user files to workers.
-- Workers run pinned containers/workflows with restricted filesystem and network access; never execute arbitrary user-supplied code.
-- Validate output type, size, duration, codec and basic media integrity before marking a job complete.
-- Use per-worker identities, short-lived lease tokens, revocation, rate limits and audit logs.
-- Offer a clear notice that reference images and prompts are sent to a community worker; provide a private/official worker route if one is later funded.
-- Add abuse reporting, content policy checks and retention/deletion controls before public launch.
+## Distribution model
 
-## Scheduling
+Distribute complete clips/scenes across independent GPUs. Do not pretend that VRAM from unrelated machines on the internet can be combined into one model. For character continuity, all scenes in a sequence should use the same model/workflow version and a shared approved character/reference package.
 
-- Match model and workflow version first, then available VRAM, disk, estimated render speed and current load.
-- A lease expires if the worker disappears; the job returns to the queue.
-- Retry failed jobs with bounded attempts; do not silently return a fake or cached animation.
-- Prefer a worker with the exact same model version for all scenes of one character sequence when consistency matters.
-- Keep a deterministic seed and character/reference package attached to each scene job.
-- Store worker benchmark data, but do not treat different GPUs as equal.
+## Deployment requirements before public launch
 
-## Initial rollout
+- HTTPS reverse proxy and request-body limits (including a maximum upload size) at the gateway.
+- Real user sessions and authorization; do not ship API/admin tokens in public browser JavaScript.
+- Rate limits, abuse controls, moderation, contributor consent/privacy notices, revocation, audit logs and retention/deletion policy.
+- Durable object storage with short-lived signed downloads rather than permanent public files.
+- Lease heartbeat, bounded retries, idempotent completion, health monitoring and worker capability/VRAM checks.
+- Validate media codec, duration, dimensions and decode integrity before marking a result complete.
+- Test one trusted GPU and one workflow end-to-end before inviting community workers.
 
-1. One trusted GPU host; one ComfyUI workflow; one short test clip.
-2. Add the worker-pull protocol and signed job manifests.
-3. Invite 2–3 trusted volunteer machines for separate clip jobs.
-4. Test failure recovery, malicious inputs, privacy, output validation and load.
-5. Only then open community registration.
+## Rollout
 
-## What this does not solve
+1. Deploy coordinator privately behind HTTPS.
+2. Connect one trusted GPU host and test a short text-to-video job.
+3. Test image-to-video with a still reference.
+4. Exercise worker disconnects, expired leases, invalid uploads and revocation.
+5. Only then invite a few trusted contributors; never promise unlimited or always-on capacity.
 
-A volunteer pool is not guaranteed capacity: contributors can disconnect, have different GPUs, or decline work. It needs a real coordinator, storage, bandwidth and moderation. The first release should be described as community-powered beta, not unlimited or always-on.
+Community compute can reduce hosting expense, but cannot guarantee free, unlimited capacity. Contributors may disconnect and hardware/network performance varies.
