@@ -180,3 +180,28 @@ def test_expired_lease_stops_after_max_attempts():
     assert data["attempts"] == 3
     assert data["worker_id"] is None
     assert "limite" in data["error"]
+
+def test_explicit_worker_failure_is_requeued_until_attempt_limit():
+    from app import _record_worker_failure
+    data = {"status": "running", "attempts": 0, "worker_id": "w1", "lease_until": 99}
+    assert _record_worker_failure(data, "GPU temporarily unavailable", max_attempts=3) == "queued"
+    assert data["status"] == "queued"
+    assert data["attempts"] == 1
+    assert data["worker_id"] is None
+    assert data["lease_until"] is None
+    assert data["error"] is None
+    assert data["last_error"] == "GPU temporarily unavailable"
+    assert data["completed_at"] is None
+
+
+def test_explicit_worker_failure_stops_at_attempt_limit():
+    from app import _record_worker_failure
+    data = {"status": "running", "attempts": 2, "worker_id": "w1", "lease_until": 99}
+    assert _record_worker_failure(data, "model missing", max_attempts=3) == "failed"
+    assert data["status"] == "failed"
+    assert data["attempts"] == 3
+    assert data["worker_id"] is None
+    assert data["error"] == "model missing"
+    assert data["last_error"] == "model missing"
+    assert data["completed_at"] is not None
+
