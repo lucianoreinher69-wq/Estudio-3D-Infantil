@@ -207,8 +207,7 @@ async def complete_job(job_id: str, result: UploadFile = File(...), authorizatio
 def fail_job(job_id: str, error: str = Form("Falha no worker"), authorization: Optional[str] = Header(None)):
     worker_id = _worker(authorization)
     data = _job(job_id)
-    if data.get("status") != "running" or data.get("worker_id") != worker_id:
-        raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
+    _assert_active_lease(data, worker_id)
     data.update(status="failed", error=error[:1000], completed_at=int(time.time()), lease_until=None)
     _save_job(data)
     redis_conn.zrem(LEASE_KEY, job_id)
