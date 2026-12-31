@@ -2,7 +2,7 @@
 
 ## Current implementation status
 
-The first coordinator/worker-pull foundation is now implemented in this branch. It is code, not just a diagram, but it has **not** been deployed or validated with a real GPU. No volunteer is connected yet.
+The coordinator/worker-pull foundation and a small automated test suite are implemented in this branch. It has **not** been deployed or validated with a real GPU. No volunteer is connected yet.
 
 Implemented:
 - Redis-backed job queue and job records.
@@ -18,7 +18,7 @@ Not implemented/verified:
 - No public HTTPS deployment, GPU host, model weights or tested `workflow.json`.
 - No end-to-end generation test, public user authentication, rate limiting, moderation, quotas, automated cleanup, object storage or multi-scene film assembler.
 - No video-reference input; initial job contract supports still images only.
-- No automatic retry/backoff after an explicit worker failure and no lease heartbeat. The current one-hour lease is sized around the existing worker's 55-minute render timeout and must be revisited for longer jobs.
+- The worker renews its lease through a heartbeat endpoint while rendering. If it loses connectivity long enough for the lease to expire, the next worker claim recovers the job. Explicit worker failures are marked failed; automatic retry/backoff after explicit failure is not implemented.
 - The current admin bearer token is a development gate, not a public customer authentication design.
 
 ## Architecture and trust boundary
@@ -41,7 +41,7 @@ Distribute complete clips/scenes across independent GPUs. Do not pretend that VR
 - Real user sessions and authorization; do not ship API/admin tokens in public browser JavaScript.
 - Rate limits, abuse controls, moderation, contributor consent/privacy notices, revocation, audit logs and retention/deletion policy.
 - Durable object storage with short-lived signed downloads rather than permanent public files.
-- Lease heartbeat, bounded retries, idempotent completion, health monitoring and worker capability/VRAM checks.
+- Bounded retries, idempotent completion, health monitoring and worker capability/VRAM checks. Lease heartbeat is implemented in the prototype.
 - Validate media codec, duration, dimensions and decode integrity before marking a result complete.
 - Test one trusted GPU and one workflow end-to-end before inviting community workers.
 
