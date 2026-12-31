@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from worker import _duration_frames, _find_video, _set_node_input
+from worker import _duration_frames, _find_video, _mode_config, _set_node_input, generate_video
 
 
 def sample_workflow():
@@ -124,3 +124,31 @@ def test_mp4_header_validation():
     assert _is_mp4_header(b"\\x00\\x00\\x00\\x18ftypisom" + b"0" * 56)
     assert not _is_mp4_header(b"not an mp4 file")
     assert not _is_mp4_header(b"ftyp")
+
+def test_mode_specific_config_overrides_shared_default(monkeypatch):
+    monkeypatch.setenv("PROMPT_NODE_INPUT", "1.text")
+    monkeypatch.setenv("PROMPT_NODE_INPUT_T2V", "44.text")
+    monkeypatch.setenv("PROMPT_NODE_INPUT_I2V", "80.text")
+    assert _mode_config("PROMPT_NODE_INPUT", "text_to_video") == "44.text"
+    assert _mode_config("PROMPT_NODE_INPUT", "image_to_video") == "80.text"
+
+
+def test_mode_config_falls_back_to_shared_default(monkeypatch):
+    monkeypatch.setenv("PROMPT_NODE_INPUT", "1.text")
+    monkeypatch.delenv("PROMPT_NODE_INPUT_T2V", raising=False)
+    assert _mode_config("PROMPT_NODE_INPUT", "text_to_video") == "1.text"
+
+
+def test_generate_video_rejects_unknown_mode():
+    with pytest.raises(ValueError, match="Modo de geração"):
+        generate_video("test", mode="unsupported")
+
+
+def test_generate_video_requires_image_for_i2v():
+    with pytest.raises(ValueError, match="exige uma imagem"):
+        generate_video("test", mode="image_to_video")
+
+
+def test_generate_video_rejects_image_for_t2v():
+    with pytest.raises(ValueError, match="não aceita imagem"):
+        generate_video("test", reference_path="sample.png", mode="text_to_video")
