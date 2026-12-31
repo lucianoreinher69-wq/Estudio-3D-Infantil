@@ -1,4 +1,8 @@
+import hashlib
+import json
 import os
+import secrets
+import time
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -6,8 +10,6 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from redis import Redis
-from rq import Queue
-from rq.job import Job
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
 REF_DIR = DATA_DIR / "references"
@@ -15,22 +17,84 @@ RESULT_DIR = DATA_DIR / "results"
 for directory in (REF_DIR, RESULT_DIR):
     directory.mkdir(parents=True, exist_ok=True)
 
-redis_conn = Redis.from_url(os.getenv("REDIS_URL", "redis://redis:6379/0"))
-queue = Queue("video", connection=redis_conn, default_timeout=60 * 60)
-app = FastAPI(title="Estúdio 3D Infantil GPU Engine", version="0.1.0")
+redis_conn = Redis.from_url(os.getenv("REDIS_URL", "redis://redis:6379/0"), decode_responses=True)
+app = FastAPI(title="Estúdio 3D Infantil GPU Coordinator", version="0.2.0")
+QUEUE_KEY = "studio:jobs:queued"
+LEASE_KEY = "studio:jobs:leases"
+WORKER_PREFIX = "studio:workers:"
+JOB_PREFIX = "studio:jobs:"
+LEASE_SECONDS = int(os.getenv("WORKER_LEASE_SECONDS", "3600"))
+MAX_RESULT_MB = int(os.getenv("MAX_RESULT_MB", "500"))
 
-def authorize(authorization: Optional[str]):
+def _digest(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+def _admin(authorization: Optional[str]):
     expected = os.getenv("API_TOKEN", "")
     if not expected or authorization != f"Bearer {expected}":
-        raise HTTPException(status_code=401, detail="Autorização inválida.")
+        raise HTTPException(status_code=401, detail="Autorização administrativa inválida.")
+
+def _worker(authorization: Optional[str]):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Token de worker ausente.")
+    token = authorization[7:]
+    worker_id = redis_conn.get("studio:worker-token:" + _digest(token))
+    if not worker_id:
+        raise HTTPException(status_code=401, detail="Token de worker inválido ou revogado.")
+    return worker_id
+
+def _job(job_id: str):
+    raw = redis_conn.get(JOB_PREFIX + job_id)
+    if not raw:
+        raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
+    return json.loads(raw)
+
+def _save_job(data):
+    redis_conn.set(JOB_PREFIX + data["job_id"], json.dumps(data))
+
+def _recover_expired_leases():
+    expired = redis_conn.zrangebyscore(LEASE_KEY, "-inf", time.time())
+    for job_id in expired:
+        raw = redis_conn.get(JOB_PREFIX + job_id)
+        if raw:
+            data = json.loads(raw)
+            if data.get("status") == "running":
+                data.update(status="queued", worker_id=None, lease_until=None)
+                _save_job(data)
+                redis_conn.lrem(QUEUE_KEY, 0, job_id)
+                redis_conn.rpush(QUEUE_KEY, job_id)
+        redis_conn.zrem(LEASE_KEY, job_id)
 
 @app.get("/health")
 def health():
     try:
         redis_conn.ping()
-        return {"ok": True, "queue": queue.name, "gpu_worker": "separado"}
+        return {"ok": True, "queue_depth": redis_conn.llen(QUEUE_KEY), "protocol": "worker-pull-v1"}
     except Exception:
-        raise HTTPException(status_code=503, detail="Fila indisponível.")
+        raise HTTPException(status_code=503, detail="Coordenador indisponível.")
+
+@app.post("/admin/workers", status_code=201)
+def register_worker(name: str = Form(...), authorization: Optional[str] = Header(None)):
+    _admin(authorization)
+    name = name.strip()[:80]
+    if not name:
+        raise HTTPException(status_code=400, detail="Informe um nome para o worker.")
+    worker_id = uuid.uuid4().hex
+    token = secrets.token_urlsafe(36)
+    redis_conn.hset(WORKER_PREFIX + worker_id, mapping={"name": name, "active": "1", "created_at": str(int(time.time()))})
+    redis_conn.set("studio:worker-token:" + _digest(token), worker_id)
+    return {"worker_id": worker_id, "worker_token": token, "warning": "Guarde este token agora; ele não será exibido novamente."}
+
+@app.post("/admin/workers/{worker_id}/revoke")
+def revoke_worker(worker_id: str, authorization: Optional[str] = Header(None)):
+    _admin(authorization)
+    if not redis_conn.exists(WORKER_PREFIX + worker_id):
+        raise HTTPException(status_code=404, detail="Worker não encontrado.")
+    redis_conn.hset(WORKER_PREFIX + worker_id, "active", "0")
+    for key in redis_conn.scan_iter("studio:worker-token:*"):
+        if redis_conn.get(key) == worker_id:
+            redis_conn.delete(key)
+    return {"worker_id": worker_id, "revoked": True}
 
 @app.post("/jobs", status_code=202)
 async def create_job(
@@ -40,63 +104,105 @@ async def create_job(
     reference_image: Optional[UploadFile] = File(None),
     authorization: Optional[str] = Header(None),
 ):
-    authorize(authorization)
+    _admin(authorization)
     prompt = prompt.strip()
     if not prompt or len(prompt) > 12000:
         raise HTTPException(status_code=400, detail="A descrição deve ter entre 1 e 12000 caracteres.")
     if not 2 <= duration_seconds <= 30:
-        raise HTTPException(status_code=400, detail="Duração permitida nesta versão: 2 a 30 segundos.")
-
+        raise HTTPException(status_code=400, detail="Duração permitida: 2 a 30 segundos.")
     reference_path = None
     if reference_image and reference_image.filename:
-        allowed = {"image/png", "image/jpeg", "image/webp"}
+        allowed = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
         if reference_image.content_type not in allowed:
-            raise HTTPException(status_code=415, detail="Envie uma imagem PNG, JPEG ou WebP. Referência em vídeo ainda não está habilitada.")
+            raise HTTPException(status_code=415, detail="Referência aceita nesta versão: PNG, JPEG ou WebP. Vídeo ainda não está habilitado.")
         payload = await reference_image.read()
-        max_bytes = int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024
-        if len(payload) > max_bytes:
-            raise HTTPException(status_code=413, detail="Imagem de referência excede o limite de upload.")
-        suffix = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[reference_image.content_type]
-        reference_path = str(REF_DIR / f"{uuid.uuid4().hex}{suffix}")
+        if not payload or len(payload) > int(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Imagem vazia ou acima do limite de upload.")
+        reference_path = str(REF_DIR / f"{uuid.uuid4().hex}{allowed[reference_image.content_type]}")
         Path(reference_path).write_bytes(payload)
+    job_id = uuid.uuid4().hex
+    data = {"job_id": job_id, "status": "queued", "prompt": prompt, "negative_prompt": negative_prompt[:4000],
+            "duration_seconds": duration_seconds, "reference_path": reference_path, "created_at": int(time.time()),
+            "worker_id": None, "lease_until": None, "result_path": None, "error": None}
+    _save_job(data)
+    redis_conn.rpush(QUEUE_KEY, job_id)
+    return {"job_id": job_id, "status": "queued"}
 
-    job = queue.enqueue(
-        "worker.generate_video",
-        prompt,
-        negative_prompt[:4000],
-        reference_path,
-        duration_seconds,
-        job_timeout=60 * 60,
-        result_ttl=60 * 60 * 24,
-        failure_ttl=60 * 60 * 24,
-    )
-    return {"job_id": job.id, "status": "queued"}
+@app.get("/worker/claim")
+def claim_job(authorization: Optional[str] = Header(None)):
+    worker_id = _worker(authorization)
+    if redis_conn.hget(WORKER_PREFIX + worker_id, "active") != "1":
+        raise HTTPException(status_code=403, detail="Worker revogado.")
+    _recover_expired_leases()
+    while True:
+        job_id = redis_conn.lpop(QUEUE_KEY)
+        if not job_id:
+            return {"job": None}
+        raw = redis_conn.get(JOB_PREFIX + job_id)
+        if not raw:
+            continue
+        data = json.loads(raw)
+        if data.get("status") != "queued":
+            continue
+        lease_until = int(time.time()) + LEASE_SECONDS
+        data.update(status="running", worker_id=worker_id, lease_until=lease_until)
+        _save_job(data)
+        redis_conn.zadd(LEASE_KEY, {job_id: lease_until})
+        return {"job": {"job_id": job_id, "prompt": data["prompt"], "negative_prompt": data["negative_prompt"],
+                        "duration_seconds": data["duration_seconds"], "has_reference_image": bool(data["reference_path"]),
+                        "lease_seconds": LEASE_SECONDS}}
+
+@app.get("/worker/jobs/{job_id}/reference")
+def get_reference(job_id: str, authorization: Optional[str] = Header(None)):
+    worker_id = _worker(authorization)
+    data = _job(job_id)
+    if data.get("status") != "running" or data.get("worker_id") != worker_id:
+        raise HTTPException(status_code=403, detail="Este trabalho não está reservado para este worker.")
+    path = data.get("reference_path")
+    if not path or not Path(path).is_file():
+        raise HTTPException(status_code=404, detail="Imagem de referência não encontrada.")
+    return FileResponse(path)
+
+@app.post("/worker/jobs/{job_id}/complete")
+async def complete_job(job_id: str, result: UploadFile = File(...), authorization: Optional[str] = Header(None)):
+    worker_id = _worker(authorization)
+    data = _job(job_id)
+    if data.get("status") != "running" or data.get("worker_id") != worker_id:
+        raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
+    if result.content_type not in {"video/mp4", "application/octet-stream"}:
+        raise HTTPException(status_code=415, detail="O resultado deve ser MP4.")
+    payload = await result.read()
+    if len(payload) < 1024 or len(payload) > MAX_RESULT_MB * 1024 * 1024 or b"ftyp" not in payload[:64]:
+        raise HTTPException(status_code=422, detail="Arquivo MP4 inválido ou fora do limite.")
+    destination = RESULT_DIR / f"{job_id}.mp4"
+    destination.write_bytes(payload)
+    data.update(status="finished", result_path=str(destination), completed_at=int(time.time()), lease_until=None)
+    _save_job(data)
+    redis_conn.zrem(LEASE_KEY, job_id)
+    return {"job_id": job_id, "status": "finished"}
+
+@app.post("/worker/jobs/{job_id}/fail")
+def fail_job(job_id: str, error: str = Form("Falha no worker"), authorization: Optional[str] = Header(None)):
+    worker_id = _worker(authorization)
+    data = _job(job_id)
+    if data.get("status") != "running" or data.get("worker_id") != worker_id:
+        raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
+    data.update(status="failed", error=error[:1000], completed_at=int(time.time()), lease_until=None)
+    _save_job(data)
+    redis_conn.zrem(LEASE_KEY, job_id)
+    return {"job_id": job_id, "status": "failed"}
 
 @app.get("/jobs/{job_id}")
 def get_job(job_id: str, authorization: Optional[str] = Header(None)):
-    authorize(authorization)
-    try:
-        job = Job.fetch(job_id, connection=redis_conn)
-    except Exception:
-        raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
-    status = job.get_status(refresh=True)
-    payload = {"job_id": job.id, "status": status}
-    if status == "finished" and isinstance(job.result, dict):
-        payload["result_ready"] = bool(job.result.get("result_path"))
-    if status == "failed":
-        payload["error"] = str(job.exc_info or "Falha no processamento")[-3000:]
-    return payload
+    _admin(authorization)
+    data = _job(job_id)
+    return {key: data.get(key) for key in ("job_id", "status", "created_at", "completed_at", "error", "worker_id")}
 
 @app.get("/jobs/{job_id}/result")
 def get_result(job_id: str, authorization: Optional[str] = Header(None)):
-    authorize(authorization)
-    try:
-        job = Job.fetch(job_id, connection=redis_conn)
-    except Exception:
-        raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
-    if job.get_status(refresh=True) != "finished" or not isinstance(job.result, dict):
+    _admin(authorization)
+    data = _job(job_id)
+    path = Path(data.get("result_path") or "")
+    if data.get("status") != "finished" or not path.is_file():
         raise HTTPException(status_code=409, detail="O vídeo ainda não está pronto.")
-    result_path = Path(job.result.get("result_path", ""))
-    if not result_path.is_file() or result_path.suffix.lower() != ".mp4":
-        raise HTTPException(status_code=404, detail="Vídeo final não encontrado.")
-    return FileResponse(result_path, media_type="video/mp4", filename=f"estudio-{job_id}.mp4")
+    return FileResponse(path, media_type="video/mp4", filename=f"estudio-{job_id}.mp4")
