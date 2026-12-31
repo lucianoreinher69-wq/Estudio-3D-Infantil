@@ -15,7 +15,7 @@ services:
       - "8080:8080"
     volumes:
       - engine-data:/data
-      - ./workflow.json:/config/workflow.json:ro
+      - ./config:/config:ro
     depends_on:
       - redis
 
@@ -26,7 +26,7 @@ services:
     command: ["rq", "worker", "--url", "${REDIS_URL}", "video"]
     volumes:
       - engine-data:/data
-      - ./workflow.json:/config/workflow.json:ro
+      - ./config:/config:ro
     depends_on:
       - redis
 
