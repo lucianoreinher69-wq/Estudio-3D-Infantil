@@ -84,7 +84,8 @@ def process_job(api, job):
             generated = generate_video(prompt=job["prompt"],
                 negative_prompt=job.get("negative_prompt", ""),
                 reference_path=reference,
-                duration_seconds=int(job.get("duration_seconds", 8)))
+                duration_seconds=int(job.get("duration_seconds", 8)),
+                mode=job.get("generation_mode", "text_to_video"))
             video = Path(generated["result_path"])
             if video.suffix.lower() != ".mp4" or not video.is_file():
                 raise RuntimeError("O workflow não produziu um arquivo MP4.")
