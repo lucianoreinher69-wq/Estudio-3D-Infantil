@@ -1,6 +1,6 @@
 import pytest
 
-from worker import _find_video, _set_node_input
+from worker import _duration_frames, _find_video, _set_node_input
 
 
 def sample_workflow():
@@ -68,3 +68,12 @@ def test_active_lease_rejects_wrong_worker_or_expired_lease(monkeypatch, data, w
     with pytest.raises(HTTPException) as exc:
         _assert_active_lease(data, worker_id)
     assert exc.value.status_code == 403
+
+@pytest.mark.parametrize("seconds,expected", [(2, 49), (5, 121), (8, 193), (10, 241)])
+def test_duration_frames_uses_fps_and_inclusive_first_frame(seconds, expected):
+    assert _duration_frames(seconds, fps=24, offset=1) == expected
+
+
+def test_duration_frames_rejects_invalid_configuration():
+    with pytest.raises(ValueError):
+        _duration_frames(8, fps=0, offset=1)
