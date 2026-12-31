@@ -49,6 +49,12 @@ def _job(job_id: str):
         raise HTTPException(status_code=404, detail="Trabalho não encontrado.")
     return json.loads(raw)
 
+def _assert_active_lease(data, worker_id: str):
+    if (data.get("status") != "running"
+            or data.get("worker_id") != worker_id
+            or int(data.get("lease_until") or 0) <= int(time.time())):
+        raise HTTPException(status_code=403, detail="Lease expirado ou inválido para este worker.")
+
 def _save_job(data):
     redis_conn.set(JOB_PREFIX + data["job_id"], json.dumps(data))
 
@@ -156,8 +162,7 @@ def claim_job(authorization: Optional[str] = Header(None)):
 def heartbeat_job(job_id: str, authorization: Optional[str] = Header(None)):
     worker_id = _worker(authorization)
     data = _job(job_id)
-    if data.get("status") != "running" or data.get("worker_id") != worker_id or int(data.get("lease_until") or 0) < int(time.time()):
-        raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
+    _assert_active_lease(data, worker_id)
     lease_until = int(time.time()) + LEASE_SECONDS
     data["lease_until"] = lease_until
     _save_job(data)
@@ -169,8 +174,7 @@ def heartbeat_job(job_id: str, authorization: Optional[str] = Header(None)):
 def get_reference(job_id: str, authorization: Optional[str] = Header(None)):
     worker_id = _worker(authorization)
     data = _job(job_id)
-    if data.get("status") != "running" or data.get("worker_id") != worker_id:
-        raise HTTPException(status_code=403, detail="Este trabalho não está reservado para este worker.")
+    _assert_active_lease(data, worker_id)
     path = data.get("reference_path")
     if not path or not Path(path).is_file():
         raise HTTPException(status_code=404, detail="Imagem de referência não encontrada.")
@@ -180,8 +184,7 @@ def get_reference(job_id: str, authorization: Optional[str] = Header(None)):
 async def complete_job(job_id: str, result: UploadFile = File(...), authorization: Optional[str] = Header(None)):
     worker_id = _worker(authorization)
     data = _job(job_id)
-    if data.get("status") != "running" or data.get("worker_id") != worker_id:
-        raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
+    _assert_active_lease(data, worker_id)
     if result.content_type not in {"video/mp4", "application/octet-stream"}:
         raise HTTPException(status_code=415, detail="O resultado deve ser MP4.")
     payload = await result.read()
