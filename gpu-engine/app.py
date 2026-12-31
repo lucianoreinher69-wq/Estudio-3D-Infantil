@@ -29,6 +29,18 @@ MAX_RESULT_MB = int(os.getenv("MAX_RESULT_MB", "500"))
 def _digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+def _resolve_generation_mode(mode: str, has_reference: bool) -> str:
+    if mode not in {"auto", "text_to_video", "image_to_video"}:
+        raise HTTPException(status_code=400, detail="Modo inválido: use auto, text_to_video ou image_to_video.")
+    if mode == "auto":
+        mode = "image_to_video" if has_reference else "text_to_video"
+    if mode == "image_to_video" and not has_reference:
+        raise HTTPException(status_code=400, detail="O modo imagem para vídeo exige uma imagem de referência.")
+    if mode == "text_to_video" and has_reference:
+        raise HTTPException(status_code=400, detail="Remova a imagem de referência ou escolha o modo imagem para vídeo.")
+    return mode
+
+
 def _admin(authorization: Optional[str]):
     expected = os.getenv("API_TOKEN", "")
     if not expected or authorization != f"Bearer {expected}":
@@ -131,14 +143,7 @@ async def create_job(
             raise HTTPException(status_code=413, detail="Imagem vazia ou acima do limite de upload.")
         reference_path = str(REF_DIR / f"{uuid.uuid4().hex}{allowed[reference_image.content_type]}")
         Path(reference_path).write_bytes(payload)
-    if generation_mode not in {"auto", "text_to_video", "image_to_video"}:
-        raise HTTPException(status_code=400, detail="Modo inválido: use auto, text_to_video ou image_to_video.")
-    if generation_mode == "auto":
-        generation_mode = "image_to_video" if reference_path else "text_to_video"
-    if generation_mode == "image_to_video" and not reference_path:
-        raise HTTPException(status_code=400, detail="O modo imagem para vídeo exige uma imagem de referência.")
-    if generation_mode == "text_to_video" and reference_path:
-        raise HTTPException(status_code=400, detail="Remova a imagem de referência ou escolha o modo imagem para vídeo.")
+    generation_mode = _resolve_generation_mode(generation_mode, bool(reference_path))
     job_id = uuid.uuid4().hex
     data = {"job_id": job_id, "status": "queued", "prompt": prompt, "negative_prompt": negative_prompt[:4000],
             "duration_seconds": duration_seconds, "generation_mode": generation_mode,
