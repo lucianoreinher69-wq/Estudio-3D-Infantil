@@ -77,3 +77,14 @@ def test_duration_frames_uses_fps_and_inclusive_first_frame(seconds, expected):
 def test_duration_frames_rejects_invalid_configuration():
     with pytest.raises(ValueError):
         _duration_frames(8, fps=0, offset=1)
+
+def test_reference_image_required_by_default(monkeypatch):
+    import app
+    monkeypatch.delenv("REQUIRE_REFERENCE_IMAGE", raising=False)
+    assert app._reference_required() is True
+
+
+def test_reference_image_requirement_can_be_disabled_for_t2v(monkeypatch):
+    import app
+    monkeypatch.setenv("REQUIRE_REFERENCE_IMAGE", "false")
+    assert app._reference_required() is False
