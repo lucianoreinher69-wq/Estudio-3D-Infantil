@@ -27,6 +27,12 @@ def _set_node_input(workflow, setting, value):
         raise ValueError(f"Entrada {input_name} não existe no nó {node_id}.")
     node["inputs"][input_name] = value
 
+def _duration_frames(duration_seconds, fps=24, offset=1):
+    if duration_seconds <= 0 or fps <= 0 or offset < 0:
+        raise ValueError("Duração, FPS ou deslocamento de frames inválido.")
+    return int(round(float(duration_seconds) * float(fps))) + int(offset)
+
+
 def _upload_reference(path):
     with open(path, "rb") as image:
         response = requests.post(
@@ -60,7 +66,13 @@ def generate_video(prompt, negative_prompt="", reference_path=None, duration_sec
     if reference_path:
         image_name = _upload_reference(reference_path)
         _set_node_input(workflow, os.getenv("IMAGE_NODE_INPUT", ""), image_name)
-    _set_node_input(workflow, os.getenv("DURATION_SECONDS_NODE_INPUT", ""), int(duration_seconds))
+    frames_setting = os.getenv("DURATION_FRAMES_NODE_INPUT", "")
+    if frames_setting:
+        fps = float(os.getenv("VIDEO_FPS", "24"))
+        offset = int(os.getenv("VIDEO_FRAME_OFFSET", "1"))
+        _set_node_input(workflow, frames_setting, _duration_frames(duration_seconds, fps, offset))
+    else:
+        _set_node_input(workflow, os.getenv("DURATION_SECONDS_NODE_INPUT", ""), int(duration_seconds))
 
     submitted = requests.post(f"{COMFYUI_URL}/prompt", json={"prompt": workflow}, timeout=60)
     submitted.raise_for_status()
