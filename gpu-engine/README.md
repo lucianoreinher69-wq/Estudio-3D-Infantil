@@ -23,6 +23,7 @@ Admin/user endpoints require `Authorization: Bearer API_TOKEN`:
 
 Worker endpoints require its own `Authorization: Bearer WORKER_TOKEN`:
 - `GET /worker/claim`
+- `POST /worker/jobs/{job_id}/heartbeat` (renova o prazo enquanto a GPU processa)
 - `GET /worker/jobs/{job_id}/reference`
 - `POST /worker/jobs/{job_id}/complete` (multipart MP4)
 - `POST /worker/jobs/{job_id}/fail` (multipart error)
@@ -35,7 +36,7 @@ Worker endpoints require its own `Authorization: Bearer WORKER_TOKEN`:
 
 ## Run a volunteer GPU worker
 
-On a trusted GPU computer, install Python dependencies and the ComfyUI environment/model. Copy `worker.py`, `gpu_worker.py`, and a tested API-format workflow to that machine. Configure `COMFYUI_URL`, `WORKFLOW_PATH`, and node mappings. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`.
+On a trusted GPU computer, install Python dependencies and the ComfyUI environment/model. Copy `worker.py`, `gpu_worker.py`, and a tested API-format workflow to that machine. Configure `COMFYUI_URL`, `WORKFLOW_PATH`, and node mappings. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`. The agent checks TLS by default, polls for jobs, downloads the optional reference image, renews its lease while rendering, and uploads the MP4.
 
 The worker initiates outbound connections only. Contributors must be told that prompts and reference images are sent to their machine for rendering. Never give a volunteer the admin API token.
 
@@ -43,6 +44,6 @@ The worker initiates outbound connections only. Contributors must be told that p
 
 - This is a protocol foundation, not a public production service. It has not been deployed or tested end-to-end against a real GPU.
 - There is no GPU currently connected, no tested workflow/model file, no video-reference conditioning, no public user authentication, no rate limiting, no moderation, and no production object storage/retention policy.
-- A failed job is marked failed; automatic retry/backoff and robust lease heartbeat are future work. A single lease is currently one hour.
+- O worker renova a lease durante a geração; se perder a conexão por tempo suficiente, o trabalho pode expirar e voltar à fila. Falhas explícitas são marcadas como failed; política de retry/backoff ainda precisa ser definida.
 - HTTPS, strict firewalling, monitoring, upload quotas and operational review are required before public use.
 - Do not connect the front-end creation button until the service is deployed and a real generation test succeeds.
