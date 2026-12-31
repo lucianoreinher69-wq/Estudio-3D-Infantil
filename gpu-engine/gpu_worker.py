@@ -1,62 +1,111 @@
+"""Outbound-only GPU volunteer agent. Runs one ComfyUI workflow at a time."""
+import logging
 import os
 import tempfile
+import threading
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 from worker import generate_video
 
-COORDINATOR_URL = os.environ["COORDINATOR_URL"].rstrip("/")
-WORKER_TOKEN = os.environ["WORKER_TOKEN"]
-POLL_SECONDS = int(os.getenv("POLL_SECONDS", "5"))
-HEADERS = {"Authorization": f"Bearer {WORKER_TOKEN}"}
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+log = logging.getLogger("studio-gpu-worker")
+COORDINATOR_URL = os.getenv("COORDINATOR_URL", "").rstrip("/")
+WORKER_TOKEN = os.getenv("WORKER_TOKEN", "")
+POLL_SECONDS = max(2, int(os.getenv("POLL_SECONDS", "5")))
+HEARTBEAT_SECONDS = max(15, int(os.getenv("HEARTBEAT_SECONDS", "60")))
+VERIFY_TLS = os.getenv("VERIFY_TLS", "true").lower() not in {"0", "false", "no"}
+TIMEOUT = int(os.getenv("REQUEST_TIMEOUT", "60"))
 
-def run():
-    session = requests.Session()
+def validate_config():
+    if not COORDINATOR_URL or not WORKER_TOKEN:
+        raise RuntimeError("Configure COORDINATOR_URL e WORKER_TOKEN.")
+    parsed = urlparse(COORDINATOR_URL)
+    local = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    if parsed.scheme != "https" and not (parsed.scheme == "http" and local):
+        raise RuntimeError("O coordenador deve usar HTTPS (HTTP só é permitido em localhost).")
+    if not VERIFY_TLS and not local:
+        raise RuntimeError("Não desative a validação TLS fora de localhost.")
+
+class Coordinator:
+    def __init__(self):
+        self.session = requests.Session()
+        self.session.headers.update({"Authorization": f"Bearer {WORKER_TOKEN}"})
+    def claim(self):
+        r = self.session.get(f"{COORDINATOR_URL}/worker/claim", timeout=TIMEOUT, verify=VERIFY_TLS)
+        r.raise_for_status()
+        return r.json().get("job")
+    def download_reference(self, job_id, path):
+        r = self.session.get(f"{COORDINATOR_URL}/worker/jobs/{job_id}/reference", timeout=TIMEOUT, verify=VERIFY_TLS)
+        r.raise_for_status()
+        Path(path).write_bytes(r.content)
+    def heartbeat_loop(self, job_id, stop):
+        while not stop.wait(HEARTBEAT_SECONDS):
+            try:
+                r = self.session.post(f"{COORDINATOR_URL}/worker/jobs/{job_id}/heartbeat", timeout=TIMEOUT, verify=VERIFY_TLS)
+                r.raise_for_status()
+            except requests.RequestException:
+                log.exception("Falha ao renovar lease de %s", job_id)
+    def complete(self, job_id, path):
+        with open(path, "rb") as f:
+            r = self.session.post(f"{COORDINATOR_URL}/worker/jobs/{job_id}/complete",
+                files={"result": (Path(path).name, f, "video/mp4")},
+                timeout=(TIMEOUT, 900), verify=VERIFY_TLS)
+        r.raise_for_status()
+    def fail(self, job_id, message):
+        r = self.session.post(f"{COORDINATOR_URL}/worker/jobs/{job_id}/fail",
+            data={"error": message[:1000]}, timeout=TIMEOUT, verify=VERIFY_TLS)
+        r.raise_for_status()
+
+def process_job(api, job):
+    job_id = job["job_id"]
+    stop = threading.Event()
+    heartbeat = threading.Thread(target=api.heartbeat_loop, args=(job_id, stop), daemon=True)
+    heartbeat.start()
+    try:
+        with tempfile.TemporaryDirectory(prefix="studio-job-") as tmp:
+            reference = None
+            if job.get("has_reference_image"):
+                reference = str(Path(tmp) / "reference-image")
+                api.download_reference(job_id, reference)
+            generated = generate_video(prompt=job["prompt"],
+                negative_prompt=job.get("negative_prompt", ""),
+                reference_path=reference,
+                duration_seconds=int(job.get("duration_seconds", 8)))
+            video = Path(generated["result_path"])
+            if video.suffix.lower() != ".mp4" or not video.is_file():
+                raise RuntimeError("O workflow não produziu um arquivo MP4.")
+            api.complete(job_id, video)
+            log.info("Trabalho %s concluído.", job_id)
+    except Exception as exc:
+        log.exception("Falha no trabalho %s", job_id)
+        try:
+            api.fail(job_id, str(exc))
+        except requests.RequestException:
+            log.exception("Não foi possível informar a falha ao coordenador.")
+    finally:
+        stop.set()
+        heartbeat.join(timeout=2)
+
+def main():
+    validate_config()
+    api = Coordinator()
+    log.info("Worker iniciado em modo de conexão de saída: %s", COORDINATOR_URL)
     while True:
         try:
-            response = session.get(f"{COORDINATOR_URL}/worker/claim", headers=HEADERS, timeout=30)
-            response.raise_for_status()
-            job = response.json().get("job")
-            if not job:
+            job = api.claim()
+            if job:
+                process_job(api, job)
+            else:
                 time.sleep(POLL_SECONDS)
-                continue
-            job_id = job["job_id"]
-            reference_path = None
-            try:
-                if job.get("has_reference_image"):
-                    ref = session.get(f"{COORDINATOR_URL}/worker/jobs/{job_id}/reference", headers=HEADERS, timeout=60)
-                    ref.raise_for_status()
-                    content_type = ref.headers.get("content-type", "")
-                    suffix = ".png" if "png" in content_type else ".jpg" if "jpeg" in content_type else ".webp"
-                    fd, reference_path = tempfile.mkstemp(suffix=suffix)
-                    with os.fdopen(fd, "wb") as target:
-                        target.write(ref.content)
-                output = generate_video(job["prompt"], job.get("negative_prompt", ""), reference_path, int(job["duration_seconds"]))
-                result_path = Path(output["result_path"])
-                with result_path.open("rb") as video:
-                    uploaded = session.post(
-                        f"{COORDINATOR_URL}/worker/jobs/{job_id}/complete",
-                        headers=HEADERS,
-                        files={"result": ("result.mp4", video, "video/mp4")},
-                        timeout=900,
-                    )
-                uploaded.raise_for_status()
-            except Exception as exc:
-                try:
-                    session.post(
-                        f"{COORDINATOR_URL}/worker/jobs/{job_id}/fail",
-                        headers=HEADERS,
-                        data={"error": str(exc)[:1000]},
-                        timeout=30,
-                    )
-                except requests.RequestException:
-                    pass
-            finally:
-                if reference_path:
-                    Path(reference_path).unlink(missing_ok=True)
+        except KeyboardInterrupt:
+            log.info("Worker encerrado.")
+            break
         except requests.RequestException:
+            log.exception("Falha de comunicação; nova tentativa em %s s.", POLL_SECONDS)
             time.sleep(POLL_SECONDS)
 
 if __name__ == "__main__":
-    run()
+    main()
