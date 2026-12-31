@@ -9,7 +9,7 @@ This isolated service does not change the GitHub Pages interface. It is a coordi
 - A volunteer worker initiates outbound HTTPS polling to `GET /worker/claim`. No inbound router port is required.
 - A worker can download only the reference image attached to its currently leased job and can upload only that job's MP4.
 - The GPU worker runs ComfyUI locally and uses the configured API-format workflow.
-- Expired leases are returned to the queue when another worker claims. Current lease length defaults to one hour.
+- Expired leases are returned to the queue when another worker claims, up to `MAX_JOB_ATTEMPTS` (default 3); after that the job is marked failed instead of looping forever. Current lease length defaults to one hour.
 
 ## API
 
