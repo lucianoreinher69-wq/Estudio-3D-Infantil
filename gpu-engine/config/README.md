@@ -10,9 +10,20 @@ Set each node mapping in `.env` as `node_id.input_name`:
 
 The workflow must save an MP4 video file in ComfyUI output using a video output node that exposes its file under `outputs[*].videos` or `outputs[*].gifs` in the ComfyUI history response. The current worker accepts MP4 only.
 
+## Official first candidate: HunyuanVideo 1.5 Image-to-Video
 
-## First model candidate: HunyuanVideo I2V v2 (open weights)
+The official Comfy-Org 720p I2V template is archived here as `hunyuanvideo15_i2v_720p.source.json`. It is the original ComfyUI editor workflow, not the API-format JSON consumed by the worker. Load it in a current ComfyUI installation, verify all nodes and model files, run a real sample, then use ComfyUI's **Save (API Format)** to create `workflow.json`.
 
-For an initial still-image animation test, use the official ComfyUI HunyuanVideo Image-to-Video v2 "replace" workflow from the ComfyUI Workflow Templates. It is an open-weight, local workflow, not a paid partner API. The documented model set includes the Hunyuan I2V v2 diffusion model, Hunyuan VAE, CLIP-L, LLaVA text encoder and LLaVA vision encoder. This is a large model family (13B); only assign it to a volunteer machine whose GPU memory and storage have been checked. Do not promise it will run on ordinary laptops or phones.
+The official template includes a 720p image-to-video path using:
+- `hunyuanvideo1.5_720p_i2v_fp16.safetensors` diffusion model.
+- Qwen 2.5 VL and ByT5 text encoders.
+- SigCLIP vision encoder and HunyuanVideo 1.5 VAE.
+- A native HunyuanVideo 1.5 image-to-video node and MP4-capable video output path.
 
-In ComfyUI, load the official I2V v2 template, verify that it runs manually with a sample image, then export the workflow in API format. Inspect the exported JSON and set the node mappings above to the actual node IDs and input names. Do not guess node IDs from a screenshot or commit model weights to this repository. The worker integration is not considered validated until a generated MP4 has been uploaded through the coordinator.
+The source template also contains an optional, disabled 1080p super-resolution branch. Keep that branch disabled for the first integration test to reduce GPU memory requirements. The 720p I2V diffusion weights are approximately 15.5 GB, with additional encoder and VAE files; this is still a large GPU workload and must only be assigned to a machine whose VRAM, RAM, storage and compatible ComfyUI version have been checked.
+
+After exporting API format, inspect the actual node IDs and input names and set the environment mappings above. The source editor node IDs are not guaranteed to match API-format node IDs. Do not guess them or mark the integration as validated until a generated MP4 has been uploaded through the coordinator.
+
+Official references:
+- Workflow template: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_hunyuan_video_1.5_720p_i2v.json
+- Model and setup notes: https://github.com/Tencent-Hunyuan/HunyuanVideo-1.5/blob/main/ComfyUI/README.md
