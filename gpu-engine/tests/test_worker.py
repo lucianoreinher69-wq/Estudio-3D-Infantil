@@ -105,3 +105,16 @@ def test_official_hunyuan_i2v_source_has_expected_active_nodes():
     assert active["102"]["type"] == "SaveVideo"
     assert active["78"]["widgets_values"][:3] == [1280, 720, 121]
     assert active["102"]["widgets_values"][2] == "h264"
+
+def test_official_hunyuan_t2v_source_has_expected_active_nodes():
+    engine_root = Path(__file__).resolve().parents[1]
+    source_path = engine_root / "config" / "hunyuanvideo15_t2v_720p.source.json"
+    workflow = json.loads(source_path.read_text(encoding="utf-8"))
+    active = {str(node["id"]): node for node in workflow["nodes"] if node.get("mode", 0) == 0}
+
+    assert active["44"]["type"] == "CLIPTextEncode"
+    assert active["93"]["type"] == "CLIPTextEncode"
+    assert active["124"]["type"] == "EmptyHunyuanVideo15Latent"
+    assert active["102"]["type"] == "SaveVideo"
+    assert active["124"]["widgets_values"][:3] == [1280, 720, 121]
+    assert active["102"]["widgets_values"][2] == "h264"
