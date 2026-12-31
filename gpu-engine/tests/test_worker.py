@@ -118,3 +118,9 @@ def test_official_hunyuan_t2v_source_has_expected_active_nodes():
     assert active["102"]["type"] == "SaveVideo"
     assert active["124"]["widgets_values"][:3] == [1280, 720, 121]
     assert active["102"]["widgets_values"][2] == "h264"
+
+def test_mp4_header_validation():
+    from app import _is_mp4_header
+    assert _is_mp4_header(b"\\x00\\x00\\x00\\x18ftypisom" + b"0" * 56)
+    assert not _is_mp4_header(b"not an mp4 file")
+    assert not _is_mp4_header(b"ftyp")
