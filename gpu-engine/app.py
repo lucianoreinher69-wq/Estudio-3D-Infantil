@@ -156,7 +156,7 @@ def claim_job(authorization: Optional[str] = Header(None)):
 def heartbeat_job(job_id: str, authorization: Optional[str] = Header(None)):
     worker_id = _worker(authorization)
     data = _job(job_id)
-    if data.get("status") != "running" or data.get("worker_id") != worker_id:
+    if data.get("status") != "running" or data.get("worker_id") != worker_id or int(data.get("lease_until") or 0) < int(time.time()):
         raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
     lease_until = int(time.time()) + LEASE_SECONDS
     data["lease_until"] = lease_until
