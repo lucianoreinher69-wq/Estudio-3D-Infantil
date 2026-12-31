@@ -45,7 +45,7 @@ def _find_video(history_item):
         for key in ("videos", "gifs"):
             for item in node_output.get(key, []) or []:
                 filename = item.get("filename")
-                if filename and Path(filename).suffix.lower() in {".mp4", ".webm", ".mov"}:
+                if filename and Path(filename).suffix.lower() in {".mp4"}:
                     return item
     return None
 
