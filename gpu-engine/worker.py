@@ -55,24 +55,46 @@ def _find_video(history_item):
                     return item
     return None
 
-def generate_video(prompt, negative_prompt="", reference_path=None, duration_seconds=8):
-    if not WORKFLOW_PATH.is_file():
-        raise RuntimeError("workflow.json ausente: configure e teste um workflow real de vídeo no ComfyUI.")
-    workflow = json.loads(WORKFLOW_PATH.read_text(encoding="utf-8"))
+def _mode_config(name, mode):
+    suffix = "I2V" if mode == "image_to_video" else "T2V"
+    return os.getenv(f"{name}_{suffix}", os.getenv(name, ""))
+
+
+def generate_video(prompt, negative_prompt="", reference_path=None, duration_seconds=8, mode="text_to_video"):
+    if mode not in {"text_to_video", "image_to_video"}:
+        raise ValueError("Modo de geração desconhecido.")
+    if mode == "image_to_video" and not reference_path:
+        raise ValueError("O modo imagem para vídeo exige uma imagem de referência.")
+    if mode == "text_to_video" and reference_path:
+        raise ValueError("O modo texto para vídeo não aceita imagem de referência.")
+    workflow_setting = os.getenv("WORKFLOW_PATH_I2V" if mode == "image_to_video" else "WORKFLOW_PATH_T2V", str(WORKFLOW_PATH))
+    workflow_path = Path(workflow_setting)
+    if not workflow_path.is_file():
+        raise RuntimeError(f"Workflow {mode} ausente: configure um workflow API-format testado no ComfyUI.")
+    workflow = json.loads(workflow_path.read_text(encoding="utf-8"))
     workflow = copy.deepcopy(workflow)
-    _set_node_input(workflow, os.getenv("PROMPT_NODE_INPUT", ""), prompt)
-    if negative_prompt:
-        _set_node_input(workflow, os.getenv("NEGATIVE_NODE_INPUT", ""), negative_prompt)
+    prompt_setting = _mode_config("PROMPT_NODE_INPUT", mode)
+    if not prompt_setting:
+        raise RuntimeError(f"PROMPT_NODE_INPUT não configurado para {mode}.")
+    _set_node_input(workflow, prompt_setting, prompt)
+    negative_setting = _mode_config("NEGATIVE_NODE_INPUT", mode)
+    if negative_prompt and negative_setting:
+        _set_node_input(workflow, negative_setting, negative_prompt)
     if reference_path:
         image_name = _upload_reference(reference_path)
-        _set_node_input(workflow, os.getenv("IMAGE_NODE_INPUT", ""), image_name)
-    frames_setting = os.getenv("DURATION_FRAMES_NODE_INPUT", "")
+        image_setting = _mode_config("IMAGE_NODE_INPUT", mode)
+        if not image_setting:
+            raise RuntimeError("IMAGE_NODE_INPUT não configurado para imagem para vídeo.")
+        _set_node_input(workflow, image_setting, image_name)
+    frames_setting = _mode_config("DURATION_FRAMES_NODE_INPUT", mode)
     if frames_setting:
         fps = float(os.getenv("VIDEO_FPS", "24"))
         offset = int(os.getenv("VIDEO_FRAME_OFFSET", "1"))
         _set_node_input(workflow, frames_setting, _duration_frames(duration_seconds, fps, offset))
     else:
-        _set_node_input(workflow, os.getenv("DURATION_SECONDS_NODE_INPUT", ""), int(duration_seconds))
+        seconds_setting = _mode_config("DURATION_SECONDS_NODE_INPUT", mode)
+        if seconds_setting:
+            _set_node_input(workflow, seconds_setting, int(duration_seconds))
 
     submitted = requests.post(f"{COMFYUI_URL}/prompt", json={"prompt": workflow}, timeout=60)
     submitted.raise_for_status()
