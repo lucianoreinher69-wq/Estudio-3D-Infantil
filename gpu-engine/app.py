@@ -24,6 +24,7 @@ LEASE_KEY = "studio:jobs:leases"
 WORKER_PREFIX = "studio:workers:"
 JOB_PREFIX = "studio:jobs:"
 LEASE_SECONDS = int(os.getenv("WORKER_LEASE_SECONDS", "3600"))
+MAX_JOB_ATTEMPTS = max(1, int(os.getenv("MAX_JOB_ATTEMPTS", "3")))
 MAX_RESULT_MB = int(os.getenv("MAX_RESULT_MB", "500"))
 
 def _digest(token: str) -> str:
@@ -74,6 +75,16 @@ def _save_job(data):
 def _is_mp4_header(header: bytes) -> bool:
     return len(header) >= 8 and b"ftyp" in header[:64]
 
+def _recover_expired_job(data, max_attempts=MAX_JOB_ATTEMPTS):
+    attempts = int(data.get("attempts", 0)) + 1
+    if attempts >= max_attempts:
+        data.update(status="failed", attempts=attempts, worker_id=None, lease_until=None,
+                    error="A reserva expirou após o limite de tentativas.", completed_at=int(time.time()))
+        return "failed"
+    data.update(status="queued", attempts=attempts, worker_id=None, lease_until=None, error=None)
+    return "queued"
+
+
 def _recover_expired_leases():
     expired = redis_conn.zrangebyscore(LEASE_KEY, "-inf", time.time())
     for job_id in expired:
@@ -81,10 +92,11 @@ def _recover_expired_leases():
         if raw:
             data = json.loads(raw)
             if data.get("status") == "running":
-                data.update(status="queued", worker_id=None, lease_until=None)
+                recovered_status = _recover_expired_job(data)
                 _save_job(data)
                 redis_conn.lrem(QUEUE_KEY, 0, job_id)
-                redis_conn.rpush(QUEUE_KEY, job_id)
+                if recovered_status == "queued":
+                    redis_conn.rpush(QUEUE_KEY, job_id)
         redis_conn.zrem(LEASE_KEY, job_id)
 
 @app.get("/health")
@@ -146,7 +158,7 @@ async def create_job(
     generation_mode = _resolve_generation_mode(generation_mode, bool(reference_path))
     job_id = uuid.uuid4().hex
     data = {"job_id": job_id, "status": "queued", "prompt": prompt, "negative_prompt": negative_prompt[:4000],
-            "duration_seconds": duration_seconds, "generation_mode": generation_mode,
+            "duration_seconds": duration_seconds, "generation_mode": generation_mode, "attempts": 0,
             "reference_path": reference_path, "created_at": int(time.time()),
             "worker_id": None, "lease_until": None, "result_path": None, "error": None}
     _save_job(data)
