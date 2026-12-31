@@ -152,6 +152,19 @@ def claim_job(authorization: Optional[str] = Header(None)):
                         "duration_seconds": data["duration_seconds"], "has_reference_image": bool(data["reference_path"]),
                         "lease_seconds": LEASE_SECONDS}}
 
+@app.post("/worker/jobs/{job_id}/heartbeat")
+def heartbeat_job(job_id: str, authorization: Optional[str] = Header(None)):
+    worker_id = _worker(authorization)
+    data = _job(job_id)
+    if data.get("status") != "running" or data.get("worker_id") != worker_id:
+        raise HTTPException(status_code=403, detail="Lease inválido para este worker.")
+    lease_until = int(time.time()) + LEASE_SECONDS
+    data["lease_until"] = lease_until
+    _save_job(data)
+    redis_conn.zadd(LEASE_KEY, {job_id: lease_until})
+    return {"job_id": job_id, "lease_until": lease_until}
+
+
 @app.get("/worker/jobs/{job_id}/reference")
 def get_reference(job_id: str, authorization: Optional[str] = Header(None)):
     worker_id = _worker(authorization)
