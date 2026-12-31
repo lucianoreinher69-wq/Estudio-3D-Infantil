@@ -1,14 +1,17 @@
 # ComfyUI workflow configuration
 
-Export a tested ComfyUI API-format workflow as `workflow.json` in this folder. Do not commit model weights or private credentials.
+Export two tested ComfyUI API-format workflows into this folder:
+- `t2v-api.json` — Text-to-Video (no image reference).
+- `i2v-api.json` — Image-to-Video (requires a user-supplied still image).
 
-Set each node mapping in `.env` as `node_id.input_name`:
-- `PROMPT_NODE_INPUT` — positive prompt text input (required).
-- `NEGATIVE_NODE_INPUT` — negative prompt text input (optional).
-- `IMAGE_NODE_INPUT` — image loader input (required when accepting reference images).
-- `DURATION_SECONDS_NODE_INPUT` — optional input that accepts duration in seconds.
-- `DURATION_FRAMES_NODE_INPUT` — optional frame-count input. When set, the worker calculates `round(seconds × VIDEO_FPS) + VIDEO_FRAME_OFFSET`; defaults are 24 FPS and an inclusive first frame offset of 1.
-- `REQUIRE_REFERENCE_IMAGE=true` — keep enabled for this I2V workflow so a missing upload never silently animates the template's sample image. Set false only after switching to a text-to-video workflow.
+Do not point the worker at the archived `.source.json` editor workflows. ComfyUI's **Export Workflow (API)** format is a flat node-ID map and is the only format accepted by its `/prompt` endpoint. Load each source template in ComfyUI, check the required models, run a real test, export in API format, and copy the result to the matching filename.
+
+Set node mappings in `.env` using the actual API export IDs. The source editor node IDs below are hints only; confirm each ID and input name in the exported file:
+- T2V: `PROMPT_NODE_INPUT_T2V=44.text`, `NEGATIVE_NODE_INPUT_T2V=93.text`, `DURATION_FRAMES_NODE_INPUT_T2V=124.length`.
+- I2V: `PROMPT_NODE_INPUT_I2V=44.text`, `NEGATIVE_NODE_INPUT_I2V=93.text`, `IMAGE_NODE_INPUT_I2V=80.image`, `DURATION_FRAMES_NODE_INPUT_I2V=78.length`.
+- Both templates save H.264 MP4 at output node 102; confirm the exported node still returns the video in ComfyUI history.
+
+The worker selects a workflow from each job's `generation_mode`; `auto` chooses I2V when an image is uploaded and T2V otherwise. I2V requires a reference image. T2V rejects an uploaded image so the selected mode cannot silently ignore the reference.
 
 The workflow must save an MP4 video file in ComfyUI output using a video output node that exposes its file under `outputs[*].videos` or `outputs[*].gifs` in the ComfyUI history response. The current worker accepts MP4 only.
 
@@ -18,7 +21,7 @@ Two original Comfy-Org templates are archived here:
 - `hunyuanvideo15_t2v_720p.source.json` — text-only prompt to video; no reference image required.
 - `hunyuanvideo15_i2v_720p.source.json` — animate a supplied still image.
 
-Both are original ComfyUI editor workflows, not the API-format JSON consumed by the worker. Load the selected template in a current ComfyUI installation, verify all nodes and model files, run a real sample, then use ComfyUI's **Save (API Format)** to create `workflow.json`.
+Both are original ComfyUI editor workflows, not the API-format JSON consumed by the worker. Use **Export Workflow (API)** to create `t2v-api.json` and `i2v-api.json` after testing each graph.
 
 ### Text-to-Video (T2V)
 
