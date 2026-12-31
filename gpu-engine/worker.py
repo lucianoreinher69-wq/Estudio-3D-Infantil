@@ -8,11 +8,11 @@ from urllib.parse import urlencode
 
 import requests
 
-DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
+DATA_DIR = Path(os.getenv("DATA_DIR", "./data"))
 RESULT_DIR = DATA_DIR / "results"
 RESULT_DIR.mkdir(parents=True, exist_ok=True)
-COMFYUI_URL = os.getenv("COMFYUI_URL", "http://host.docker.internal:8188").rstrip("/")
-WORKFLOW_PATH = Path(os.getenv("WORKFLOW_PATH", "/config/workflow.json"))
+COMFYUI_URL = os.getenv("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
+WORKFLOW_PATH = Path(os.getenv("WORKFLOW_PATH", "./config/workflow.json"))
 
 def _set_node_input(workflow, setting, value):
     if not setting:
