@@ -36,7 +36,7 @@ Worker endpoints require its own `Authorization: Bearer WORKER_TOKEN`:
 
 ## Run a volunteer GPU worker
 
-On a trusted GPU computer, install Python dependencies and the ComfyUI environment/model. Copy `worker.py`, `gpu_worker.py`, and a tested API-format workflow to that machine. Configure `COMFYUI_URL`, `WORKFLOW_PATH`, and node mappings. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`. The agent checks TLS by default, polls for jobs, downloads the optional reference image, renews its lease while rendering, and uploads the MP4.
+On a trusted GPU computer (Python 3.11+), install `requests` and the ComfyUI environment/model. Keep `worker.py` and `gpu_worker.py` together, and place a tested ComfyUI API-format workflow at `config/workflow.json` (or set `WORKFLOW_PATH`). The default ComfyUI address is `http://127.0.0.1:8188`. Configure the node mappings (`PROMPT_NODE_INPUT`, `NEGATIVE_NODE_INPUT`, `IMAGE_NODE_INPUT`, `DURATION_SECONDS_NODE_INPUT`) to match that exact workflow. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`. The agent checks TLS by default, polls for jobs, downloads the optional reference image, renews its lease while rendering, and uploads the MP4.
 
 The worker initiates outbound connections only. Contributors must be told that prompts and reference images are sent to their machine for rendering. Never give a volunteer the admin API token.
 
