@@ -62,6 +62,10 @@ def _assert_active_lease(data, worker_id: str):
 def _save_job(data):
     redis_conn.set(JOB_PREFIX + data["job_id"], json.dumps(data))
 
+
+def _is_mp4_header(header: bytes) -> bool:
+    return len(header) >= 8 and b"ftyp" in header[:64]
+
 def _recover_expired_leases():
     expired = redis_conn.zrangebyscore(LEASE_KEY, "-inf", time.time())
     for job_id in expired:
@@ -193,11 +197,28 @@ async def complete_job(job_id: str, result: UploadFile = File(...), authorizatio
     _assert_active_lease(data, worker_id)
     if result.content_type not in {"video/mp4", "application/octet-stream"}:
         raise HTTPException(status_code=415, detail="O resultado deve ser MP4.")
-    payload = await result.read()
-    if len(payload) < 1024 or len(payload) > MAX_RESULT_MB * 1024 * 1024 or b"ftyp" not in payload[:64]:
-        raise HTTPException(status_code=422, detail="Arquivo MP4 inválido ou fora do limite.")
+    max_bytes = MAX_RESULT_MB * 1024 * 1024
+    if result.size is not None and result.size > max_bytes:
+        raise HTTPException(status_code=413, detail="Vídeo acima do limite permitido.")
     destination = RESULT_DIR / f"{job_id}.mp4"
-    destination.write_bytes(payload)
+    temporary = RESULT_DIR / f".{job_id}.upload"
+    total = 0
+    header = b""
+    try:
+        with temporary.open("wb") as output:
+            while chunk := await result.read(1024 * 1024):
+                total += len(chunk)
+                if total > max_bytes:
+                    raise HTTPException(status_code=413, detail="Vídeo acima do limite permitido.")
+                if len(header) < 64:
+                    header += chunk[:64 - len(header)]
+                output.write(chunk)
+        if total < 1024 or not _is_mp4_header(header):
+            raise HTTPException(status_code=422, detail="Arquivo MP4 inválido ou fora do limite.")
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
     data.update(status="finished", result_path=str(destination), completed_at=int(time.time()), lease_until=None)
     _save_job(data)
     redis_conn.zrem(LEASE_KEY, job_id)
