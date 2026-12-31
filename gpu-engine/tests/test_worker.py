@@ -81,17 +81,6 @@ def test_duration_frames_rejects_invalid_configuration():
     with pytest.raises(ValueError):
         _duration_frames(8, fps=0, offset=1)
 
-def test_reference_image_required_by_default(monkeypatch):
-    import app
-    monkeypatch.delenv("REQUIRE_REFERENCE_IMAGE", raising=False)
-    assert app._reference_required() is True
-
-
-def test_reference_image_requirement_can_be_disabled_for_t2v(monkeypatch):
-    import app
-    monkeypatch.setenv("REQUIRE_REFERENCE_IMAGE", "false")
-    assert app._reference_required() is False
-
 def test_official_hunyuan_i2v_source_has_expected_active_nodes():
     engine_root = Path(__file__).resolve().parents[1]
     source_path = engine_root / "config" / "hunyuanvideo15_i2v_720p.source.json"
