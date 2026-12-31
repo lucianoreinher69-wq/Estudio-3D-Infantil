@@ -141,3 +141,24 @@ def test_generate_video_requires_image_for_i2v():
 def test_generate_video_rejects_image_for_t2v():
     with pytest.raises(ValueError, match="não aceita imagem"):
         generate_video("test", reference_path="sample.png", mode="text_to_video")
+
+@pytest.mark.parametrize("mode,has_image,expected", [
+    ("auto", False, "text_to_video"),
+    ("auto", True, "image_to_video"),
+    ("text_to_video", False, "text_to_video"),
+    ("image_to_video", True, "image_to_video"),
+])
+def test_resolve_generation_mode(mode, has_image, expected):
+    from app import _resolve_generation_mode
+    assert _resolve_generation_mode(mode, has_image) == expected
+
+
+@pytest.mark.parametrize("mode,has_image", [
+    ("invalid", False),
+    ("image_to_video", False),
+    ("text_to_video", True),
+])
+def test_resolve_generation_mode_rejects_mismatch(mode, has_image):
+    from app import _resolve_generation_mode
+    with pytest.raises(HTTPException):
+        _resolve_generation_mode(mode, has_image)
