@@ -40,7 +40,13 @@ class Coordinator:
     def download_reference(self, job_id, path):
         r = self.session.get(f"{COORDINATOR_URL}/worker/jobs/{job_id}/reference", timeout=TIMEOUT, verify=VERIFY_TLS)
         r.raise_for_status()
-        Path(path).write_bytes(r.content)
+        content_type = r.headers.get("content-type", "").split(";", 1)[0].lower()
+        suffix = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" }.get(content_type)
+        if not suffix:
+            raise RuntimeError("O coordenador devolveu uma referência com tipo de imagem não suportado.")
+        target = Path(path).with_suffix(suffix)
+        target.write_bytes(r.content)
+        return str(target)
     def heartbeat_loop(self, job_id, stop):
         # Keep heartbeat traffic isolated from the main upload/download session.
         with requests.Session() as heartbeat_session:
@@ -74,8 +80,7 @@ def process_job(api, job):
         with tempfile.TemporaryDirectory(prefix="studio-job-") as tmp:
             reference = None
             if job.get("has_reference_image"):
-                reference = str(Path(tmp) / "reference-image")
-                api.download_reference(job_id, reference)
+                reference = api.download_reference(job_id, str(Path(tmp) / "reference-image"))
             generated = generate_video(prompt=job["prompt"],
                 negative_prompt=job.get("negative_prompt", ""),
                 reference_path=reference,
