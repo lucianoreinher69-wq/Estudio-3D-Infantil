@@ -17,7 +17,7 @@ Admin/user endpoints require `Authorization: Bearer API_TOKEN`:
 - `GET /health`
 - `POST /admin/workers` (multipart `name`; returns worker token once)
 - `POST /admin/workers/{worker_id}/revoke`
-- `POST /jobs` (multipart prompt, optional negative_prompt, duration_seconds 2–30, optional PNG/JPEG/WebP reference_image)
+- `POST /jobs` (multipart prompt, optional negative_prompt, duration_seconds 2–30, generation_mode=`auto|text_to_video|image_to_video`, optional PNG/JPEG/WebP reference_image)
 - `GET /jobs/{job_id}`
 - `GET /jobs/{job_id}/result`
 
@@ -36,14 +36,14 @@ Worker endpoints require its own `Authorization: Bearer WORKER_TOKEN`:
 
 ## Run a volunteer GPU worker
 
-On a trusted GPU computer (Python 3.11+), install `requests` and the ComfyUI environment/model. Keep `worker.py` and `gpu_worker.py` together, and place a tested ComfyUI API-format workflow at `config/workflow.json` (or set `WORKFLOW_PATH`). The default ComfyUI address is `http://127.0.0.1:8188`. Configure the node mappings (`PROMPT_NODE_INPUT`, `NEGATIVE_NODE_INPUT`, `IMAGE_NODE_INPUT`, `DURATION_SECONDS_NODE_INPUT`) to match that exact workflow. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`. The agent checks TLS by default, polls for jobs, downloads the optional reference image, renews its lease while rendering, and uploads the MP4.
+On a trusted GPU computer (Python 3.11+), install `requests` and the ComfyUI environment/model. Keep `worker.py` and `gpu_worker.py` together, and place two tested ComfyUI API-format workflows at `config/t2v-api.json` and `config/i2v-api.json` (or set `WORKFLOW_PATH_T2V` and `WORKFLOW_PATH_I2V`). The default ComfyUI address is `http://127.0.0.1:8188`. Configure the mode-specific node mappings (`PROMPT_NODE_INPUT_T2V`, `PROMPT_NODE_INPUT_I2V`, and the matching duration/negative/image settings) to match each exact API export. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`. The agent checks TLS by default, polls for jobs, downloads the optional reference image, renews its lease while rendering, and uploads the MP4.
 
 The worker initiates outbound connections only. Contributors must be told that prompts and reference images are sent to their machine for rendering. Never give a volunteer the admin API token.
 
 ## Important limitations
 
 - This is a protocol foundation, not a public production service. It has not been deployed or tested end-to-end against a real GPU.
-- There is no GPU currently connected, no tested workflow/model file, no video-reference conditioning, no public user authentication, no rate limiting, no moderation, and no production object storage/retention policy.
+- There is no GPU currently connected and no exported API-format workflow or model file has been executed on hardware; video-reference conditioning is not implemented, no public user authentication, no rate limiting, no moderation, and no production object storage/retention policy.
 - O worker renova a lease durante a geração; se perder a conexão por tempo suficiente, o trabalho pode expirar e voltar à fila. Falhas explícitas são marcadas como failed; política de retry/backoff ainda precisa ser definida.
 - HTTPS, strict firewalling, monitoring, upload quotas and operational review are required before public use.
 - Do not connect the front-end creation button until the service is deployed and a real generation test succeeds.
