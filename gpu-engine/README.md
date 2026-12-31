@@ -9,7 +9,7 @@ This isolated service does not change the GitHub Pages interface. It is a coordi
 - A volunteer worker initiates outbound HTTPS polling to `GET /worker/claim`. No inbound router port is required.
 - A worker can download only the reference image attached to its currently leased job and can upload only that job's MP4.
 - The GPU worker runs ComfyUI locally and uses the configured API-format workflow.
-- Expired leases are returned to the queue when another worker claims, up to `MAX_JOB_ATTEMPTS` (default 3); after that the job is marked failed instead of looping forever. Current lease length defaults to one hour.
+- Expired leases and explicit worker failures are retried up to `MAX_JOB_ATTEMPTS` (default 3 total attempts); after the limit the job is marked failed instead of looping forever. A failed attempt is recorded in `last_error`; the public `error` field is populated only after the final failure. Current lease length defaults to one hour.
 
 ## API
 
@@ -44,6 +44,6 @@ The worker initiates outbound connections only. Contributors must be told that p
 
 - This is a protocol foundation, not a public production service. It has not been deployed or tested end-to-end against a real GPU.
 - There is no GPU currently connected and no exported API-format workflow or model file has been executed on hardware; video-reference conditioning is not implemented, no public user authentication, no rate limiting, no moderation, and no production object storage/retention policy.
-- O worker renova a lease durante a geração; se perder a conexão por tempo suficiente, o trabalho pode expirar e voltar à fila. Falhas explícitas são marcadas como failed; política de retry/backoff ainda precisa ser definida.
+- O worker renova a lease durante a geração; se perder a conexão por tempo suficiente, o trabalho pode expirar e voltar à fila. Falhas explícitas também voltam à fila até `MAX_JOB_ATTEMPTS`; depois disso o trabalho termina como `failed`. O protocolo ainda não implementa backoff entre tentativas.
 - HTTPS, strict firewalling, monitoring, upload quotas and operational review are required before public use.
 - Do not connect the front-end creation button until the service is deployed and a real generation test succeeds.
