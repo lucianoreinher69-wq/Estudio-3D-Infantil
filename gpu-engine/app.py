@@ -115,6 +115,7 @@ async def create_job(
     prompt: str = Form(...),
     negative_prompt: str = Form(""),
     duration_seconds: int = Form(8),
+    generation_mode: str = Form("auto"),
     reference_image: Optional[UploadFile] = File(None),
     authorization: Optional[str] = Header(None),
 ):
@@ -134,11 +135,18 @@ async def create_job(
             raise HTTPException(status_code=413, detail="Imagem vazia ou acima do limite de upload.")
         reference_path = str(REF_DIR / f"{uuid.uuid4().hex}{allowed[reference_image.content_type]}")
         Path(reference_path).write_bytes(payload)
-    if _reference_required() and not reference_path:
-        raise HTTPException(status_code=400, detail="Este workflow é de imagem para vídeo e exige uma imagem de referência.")
+    if generation_mode not in {"auto", "text_to_video", "image_to_video"}:
+        raise HTTPException(status_code=400, detail="Modo inválido: use auto, text_to_video ou image_to_video.")
+    if generation_mode == "auto":
+        generation_mode = "image_to_video" if reference_path else "text_to_video"
+    if generation_mode == "image_to_video" and not reference_path:
+        raise HTTPException(status_code=400, detail="O modo imagem para vídeo exige uma imagem de referência.")
+    if generation_mode == "text_to_video" and reference_path:
+        raise HTTPException(status_code=400, detail="Remova a imagem de referência ou escolha o modo imagem para vídeo.")
     job_id = uuid.uuid4().hex
     data = {"job_id": job_id, "status": "queued", "prompt": prompt, "negative_prompt": negative_prompt[:4000],
-            "duration_seconds": duration_seconds, "reference_path": reference_path, "created_at": int(time.time()),
+            "duration_seconds": duration_seconds, "generation_mode": generation_mode,
+            "reference_path": reference_path, "created_at": int(time.time()),
             "worker_id": None, "lease_until": None, "result_path": None, "error": None}
     _save_job(data)
     redis_conn.rpush(QUEUE_KEY, job_id)
@@ -165,8 +173,8 @@ def claim_job(authorization: Optional[str] = Header(None)):
         _save_job(data)
         redis_conn.zadd(LEASE_KEY, {job_id: lease_until})
         return {"job": {"job_id": job_id, "prompt": data["prompt"], "negative_prompt": data["negative_prompt"],
-                        "duration_seconds": data["duration_seconds"], "has_reference_image": bool(data["reference_path"]),
-                        "lease_seconds": LEASE_SECONDS}}
+                        "duration_seconds": data["duration_seconds"], "generation_mode": data["generation_mode"],
+                        "has_reference_image": bool(data["reference_path"]), "lease_seconds": LEASE_SECONDS}}
 
 @app.post("/worker/jobs/{job_id}/heartbeat")
 def heartbeat_job(job_id: str, authorization: Optional[str] = Header(None)):
