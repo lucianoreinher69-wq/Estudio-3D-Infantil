@@ -84,6 +84,17 @@ def _recover_expired_job(data, max_attempts=MAX_JOB_ATTEMPTS):
     data.update(status="queued", attempts=attempts, worker_id=None, lease_until=None, error=None)
     return "queued"
 
+def _record_worker_failure(data, error, max_attempts=MAX_JOB_ATTEMPTS):
+    attempts = int(data.get("attempts", 0)) + 1
+    message = (error or "Falha no worker")[:1000]
+    data.update(attempts=attempts, last_error=message, worker_id=None, lease_until=None,
+                result_path=None)
+    if attempts >= max_attempts:
+        data.update(status="failed", error=message, completed_at=int(time.time()))
+        return "failed"
+    data.update(status="queued", error=None, completed_at=None)
+    return "queued"
+
 
 def _recover_expired_leases():
     expired = redis_conn.zrangebyscore(LEASE_KEY, "-inf", time.time())
@@ -250,10 +261,13 @@ def fail_job(job_id: str, error: str = Form("Falha no worker"), authorization: O
     worker_id = _worker(authorization)
     data = _job(job_id)
     _assert_active_lease(data, worker_id)
-    data.update(status="failed", error=error[:1000], completed_at=int(time.time()), lease_until=None)
+    status = _record_worker_failure(data, error)
     _save_job(data)
     redis_conn.zrem(LEASE_KEY, job_id)
-    return {"job_id": job_id, "status": "failed"}
+    if status == "queued":
+        redis_conn.lrem(QUEUE_KEY, 0, job_id)
+        redis_conn.rpush(QUEUE_KEY, job_id)
+    return {"job_id": job_id, "status": status, "attempts": data["attempts"]}
 
 @app.get("/jobs/{job_id}")
 def get_job(job_id: str, authorization: Optional[str] = Header(None)):
