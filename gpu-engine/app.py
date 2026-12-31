@@ -29,6 +29,10 @@ MAX_RESULT_MB = int(os.getenv("MAX_RESULT_MB", "500"))
 def _digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
+def _reference_required() -> bool:
+    return os.getenv("REQUIRE_REFERENCE_IMAGE", "true").lower() not in {"0", "false", "no"}
+
+
 def _admin(authorization: Optional[str]):
     expected = os.getenv("API_TOKEN", "")
     if not expected or authorization != f"Bearer {expected}":
@@ -126,6 +130,8 @@ async def create_job(
             raise HTTPException(status_code=413, detail="Imagem vazia ou acima do limite de upload.")
         reference_path = str(REF_DIR / f"{uuid.uuid4().hex}{allowed[reference_image.content_type]}")
         Path(reference_path).write_bytes(payload)
+    if _reference_required() and not reference_path:
+        raise HTTPException(status_code=400, detail="Este workflow é de imagem para vídeo e exige uma imagem de referência.")
     job_id = uuid.uuid4().hex
     data = {"job_id": job_id, "status": "queued", "prompt": prompt, "negative_prompt": negative_prompt[:4000],
             "duration_seconds": duration_seconds, "reference_path": reference_path, "created_at": int(time.time()),
