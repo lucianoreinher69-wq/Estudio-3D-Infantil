@@ -6,7 +6,9 @@ Set each node mapping in `.env` as `node_id.input_name`:
 - `PROMPT_NODE_INPUT` — positive prompt text input (required).
 - `NEGATIVE_NODE_INPUT` — negative prompt text input (optional).
 - `IMAGE_NODE_INPUT` — image loader input (required when accepting reference images).
-- `DURATION_SECONDS_NODE_INPUT` — optional input that accepts duration in seconds. Leave blank if the workflow uses frames or another unit; those require a model-specific conversion.
+- `DURATION_SECONDS_NODE_INPUT` — optional input that accepts duration in seconds.
+- `DURATION_FRAMES_NODE_INPUT` — optional frame-count input. When set, the worker calculates `round(seconds × VIDEO_FPS) + VIDEO_FRAME_OFFSET`; defaults are 24 FPS and an inclusive first frame offset of 1.
+- `REQUIRE_REFERENCE_IMAGE=true` — keep enabled for this I2V workflow so a missing upload never silently animates the template's sample image. Set false only after switching to a text-to-video workflow.
 
 The workflow must save an MP4 video file in ComfyUI output using a video output node that exposes its file under `outputs[*].videos` or `outputs[*].gifs` in the ComfyUI history response. The current worker accepts MP4 only.
 
@@ -22,7 +24,7 @@ The official template includes a 720p image-to-video path using:
 
 The source template also contains an optional, disabled 1080p super-resolution branch. Keep that branch disabled for the first integration test to reduce GPU memory requirements. The 720p I2V diffusion weights are approximately 15.5 GB, with additional encoder and VAE files; this is still a large GPU workload and must only be assigned to a machine whose VRAM, RAM, storage and compatible ComfyUI version have been checked.
 
-After exporting API format, inspect the actual node IDs and input names and set the environment mappings above. The source editor node IDs are not guaranteed to match API-format node IDs. Do not guess them or mark the integration as validated until a generated MP4 has been uploaded through the coordinator.
+For this source graph, the relevant editor nodes are positive prompt `44` (`text`), negative prompt `93` (`text`), image loader `80` (`image`), image-to-video node `78` (`length` in frames), and MP4 output node `102`. These are inspection hints only: after exporting API format, verify the actual node IDs and input names before configuring `PROMPT_NODE_INPUT=44.text`, `NEGATIVE_NODE_INPUT=93.text`, `IMAGE_NODE_INPUT=80.image`, and `DURATION_FRAMES_NODE_INPUT=78.length`. Set `VIDEO_FPS=24`, `VIDEO_FRAME_OFFSET=1`, and `REQUIRE_REFERENCE_IMAGE=true`. Do not mark the integration as validated until the API-format workflow has been executed on a compatible GPU and a generated MP4 has been uploaded through the coordinator.
 
 Official references:
 - Workflow template: https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_hunyuan_video_1.5_720p_i2v.json
