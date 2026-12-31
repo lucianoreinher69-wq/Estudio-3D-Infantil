@@ -1,44 +1,48 @@
-# Estúdio 3D Infantil — GPU Engine (foundation)
+# Estúdio 3D Infantil — GPU coordinator (foundation)
 
-This folder is an isolated backend foundation. It does **not** change the GitHub Pages interface and it does not pretend that a GPU exists inside the website.
+This isolated service does not change the GitHub Pages interface. It is a coordinator plus a pull-based GPU worker protocol; it is not yet a deployed or verified video generator.
 
-## Architecture
+## Safer worker-pull protocol
 
-- `api`: authenticated HTTP API for submitting a prompt and optional reference image.
-- `redis`: job queue.
-- `worker`: sends a ComfyUI workflow to a GPU host, waits for completion, and stores the rendered video.
-- `ComfyUI`: runs separately on a machine with a supported NVIDIA GPU and the selected open video model installed.
-
-The browser must call the API through a protected server-side integration; never expose ComfyUI or the secret API token in public JavaScript.
-
-## Current status
-
-This is the first backend foundation, **not a deployed video generator**. A GPU host, model weights, and a ComfyUI API workflow exported from a tested text-to-video or image-to-video graph are still required. No provider credits are used by this code, but GPU hardware and hosting still have real operating costs.
-
-The first adapter accepts text and an optional still-image reference. Video-reference conditioning needs a model/workflow that explicitly supports video input and is not claimed as implemented here.
-
-## Configure
-
-1. Copy `.env.example` to `.env` and set a long random `API_TOKEN`.
-2. Set `COMFYUI_URL` to the private address of the GPU machine's ComfyUI API.
-3. Export a working ComfyUI API-format workflow to `config/workflow.json`.
-4. Set the node mappings in `.env` as `node_id.input_name`. See [config/README.md](config/README.md).
-5. Confirm that the workflow saves an MP4/WebM/MOV output.
-6. Start with `docker compose up --build -d`.
-
-The workflow must be tested on the GPU host. This project does not download multi-gigabyte model weights automatically.
+- The API stores jobs in Redis and never exposes Redis or ComfyUI to the internet.
+- An administrator creates a distinct worker credential at `POST /admin/workers`; the token is shown once and can be revoked.
+- A volunteer worker initiates outbound HTTPS polling to `GET /worker/claim`. No inbound router port is required.
+- A worker can download only the reference image attached to its currently leased job and can upload only that job's MP4.
+- The GPU worker runs ComfyUI locally and uses the configured API-format workflow.
+- Expired leases are returned to the queue when another worker claims. Current lease length defaults to one hour.
 
 ## API
 
-All endpoints require `Authorization: Bearer <API_TOKEN>`.
+Admin/user endpoints require `Authorization: Bearer API_TOKEN`:
+- `GET /health`
+- `POST /admin/workers` (multipart `name`; returns worker token once)
+- `POST /admin/workers/{worker_id}/revoke`
+- `POST /jobs` (multipart prompt, optional negative_prompt, duration_seconds 2–30, optional PNG/JPEG/WebP reference_image)
+- `GET /jobs/{job_id}`
+- `GET /jobs/{job_id}/result`
 
-- `GET /health` — API/queue health.
-- `POST /jobs` — multipart form with `prompt` (required), optional `negative_prompt`, optional `reference_image` (PNG/JPEG/WebP), and optional `duration_seconds` (2–30).
-- `GET /jobs/{job_id}` — queued/running/finished/failed status.
-- `GET /jobs/{job_id}/result` — downloads the completed video.
+Worker endpoints require its own `Authorization: Bearer WORKER_TOKEN`:
+- `GET /worker/claim`
+- `GET /worker/jobs/{job_id}/reference`
+- `POST /worker/jobs/{job_id}/complete` (multipart MP4)
+- `POST /worker/jobs/{job_id}/fail` (multipart error)
 
-A completed job only appears after ComfyUI has returned a video file. Errors remain visible in job status; the API never substitutes a canned animation.
+## Run coordinator
 
-## Security and next steps
+1. Copy `.env.example` to `.env`, set a long random `API_TOKEN`.
+2. Put the coordinator behind HTTPS. Do not expose Redis.
+3. Run `docker compose up --build -d`.
 
-Do not expose this API publicly until HTTPS, user authentication, rate limiting, abuse controls, upload limits, and storage cleanup are configured. The included bearer token is a development gate, not a complete public-service security system. Next engineering step: validate a real Wan/LTX ComfyUI workflow on an actual GPU host, add video-reference support, and connect the existing creation button without changing its layout.
+## Run a volunteer GPU worker
+
+On a trusted GPU computer, install Python dependencies and the ComfyUI environment/model. Copy `worker.py`, `gpu_worker.py`, and a tested API-format workflow to that machine. Configure `COMFYUI_URL`, `WORKFLOW_PATH`, and node mappings. Set `COORDINATOR_URL` to the HTTPS coordinator URL and `WORKER_TOKEN` to the token issued to that worker, then run `python gpu_worker.py`.
+
+The worker initiates outbound connections only. Contributors must be told that prompts and reference images are sent to their machine for rendering. Never give a volunteer the admin API token.
+
+## Important limitations
+
+- This is a protocol foundation, not a public production service. It has not been deployed or tested end-to-end against a real GPU.
+- There is no GPU currently connected, no tested workflow/model file, no video-reference conditioning, no public user authentication, no rate limiting, no moderation, and no production object storage/retention policy.
+- A failed job is marked failed; automatic retry/backoff and robust lease heartbeat are future work. A single lease is currently one hour.
+- HTTPS, strict firewalling, monitoring, upload quotas and operational review are required before public use.
+- Do not connect the front-end creation button until the service is deployed and a real generation test succeeds.
