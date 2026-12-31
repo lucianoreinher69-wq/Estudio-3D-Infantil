@@ -60,6 +60,7 @@ def generate_video(prompt, negative_prompt="", reference_path=None, duration_sec
     if reference_path:
         image_name = _upload_reference(reference_path)
         _set_node_input(workflow, os.getenv("IMAGE_NODE_INPUT", ""), image_name)
+    _set_node_input(workflow, os.getenv("DURATION_SECONDS_NODE_INPUT", ""), int(duration_seconds))
 
     submitted = requests.post(f"{COMFYUI_URL}/prompt", json={"prompt": workflow}, timeout=60)
     submitted.raise_for_status()
@@ -84,9 +85,9 @@ def generate_video(prompt, negative_prompt="", reference_path=None, duration_sec
             })
             content = requests.get(f"{COMFYUI_URL}/view?{params}", timeout=300)
             content.raise_for_status()
-            if not content.content.startswith(b"\x00\x00\x00") and len(content.content) < 1024:
+            if len(content.content) < 1024:
                 raise RuntimeError("O arquivo de vídeo retornado parece inválido.")
-            destination = RESULT_DIR / f"{uuid.uuid4().hex}.mp4"
+            destination = RESULT_DIR / f"{uuid.uuid4().hex}{Path(video['filename']).suffix.lower()}"
             destination.write_bytes(content.content)
             return {"result_path": str(destination), "prompt_id": prompt_id}
         if history.get("status", {}).get("status_str") == "error":
