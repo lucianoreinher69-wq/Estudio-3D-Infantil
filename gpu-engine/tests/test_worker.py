@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from worker import _duration_frames, _find_video, _set_node_input
@@ -88,3 +91,17 @@ def test_reference_image_requirement_can_be_disabled_for_t2v(monkeypatch):
     import app
     monkeypatch.setenv("REQUIRE_REFERENCE_IMAGE", "false")
     assert app._reference_required() is False
+
+def test_official_hunyuan_i2v_source_has_expected_active_nodes():
+    engine_root = Path(__file__).resolve().parents[1]
+    source_path = engine_root / "config" / "hunyuanvideo15_i2v_720p.source.json"
+    workflow = json.loads(source_path.read_text(encoding="utf-8"))
+    active = {str(node["id"]): node for node in workflow["nodes"] if node.get("mode", 0) == 0}
+
+    assert active["44"]["type"] == "CLIPTextEncode"
+    assert active["93"]["type"] == "CLIPTextEncode"
+    assert active["80"]["type"] == "LoadImage"
+    assert active["78"]["type"] == "HunyuanVideo15ImageToVideo"
+    assert active["102"]["type"] == "SaveVideo"
+    assert active["78"]["widgets_values"][:3] == [1280, 720, 121]
+    assert active["102"]["widgets_values"][2] == "h264"
