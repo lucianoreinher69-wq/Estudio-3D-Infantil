@@ -29,10 +29,6 @@ MAX_RESULT_MB = int(os.getenv("MAX_RESULT_MB", "500"))
 def _digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
-def _reference_required() -> bool:
-    return os.getenv("REQUIRE_REFERENCE_IMAGE", "true").lower() not in {"0", "false", "no"}
-
-
 def _admin(authorization: Optional[str]):
     expected = os.getenv("API_TOKEN", "")
     if not expected or authorization != f"Bearer {expected}":
