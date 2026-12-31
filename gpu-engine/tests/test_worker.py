@@ -162,3 +162,21 @@ def test_resolve_generation_mode_rejects_mismatch(mode, has_image):
     from app import _resolve_generation_mode
     with pytest.raises(HTTPException):
         _resolve_generation_mode(mode, has_image)
+
+def test_expired_lease_is_requeued_until_attempt_limit():
+    from app import _recover_expired_job
+    data = {"status": "running", "attempts": 0, "worker_id": "w1", "lease_until": 1}
+    assert _recover_expired_job(data, max_attempts=3) == "queued"
+    assert data["attempts"] == 1
+    assert data["worker_id"] is None
+    assert data["error"] is None
+
+
+def test_expired_lease_stops_after_max_attempts():
+    from app import _recover_expired_job
+    data = {"status": "running", "attempts": 2, "worker_id": "w1", "lease_until": 1}
+    assert _recover_expired_job(data, max_attempts=3) == "failed"
+    assert data["status"] == "failed"
+    assert data["attempts"] == 3
+    assert data["worker_id"] is None
+    assert "limite" in data["error"]
