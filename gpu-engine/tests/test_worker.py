@@ -41,3 +41,7 @@ def test_find_video_ignores_non_mp4_outputs():
 
 def test_find_video_handles_empty_history():
     assert _find_video({}) is None
+
+
+def test_find_video_rejects_missing_filename():
+    assert _find_video({"outputs": {"1": {"videos": [{}]}}}) is None
